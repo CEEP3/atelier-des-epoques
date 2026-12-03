@@ -1,0 +1,387 @@
+// Moteur de L'Atelier des époques : règles du jeu, sans affichage.
+// Utilisé par le navigateur (ui.js) et par l'outil de simulation (outils/simulation.mjs).
+
+import {
+  EPOQUES, RESSOURCES, POPULATION, FEU, CLIC, METIERS, BATIMENTS, INVENTIONS, CHANTIERS, TRANCHES,
+  CARAVANE, JALONS, EVENEMENTS, EVENEMENT_INTERVALLE,
+} from './donnees.js';
+
+export const VERSION = 1;
+export const HORS_LIGNE_MAX = 8 * 3600;
+
+export function etatInitial() {
+  const zero = (obj) => Object.fromEntries(Object.keys(obj).map((k) => [k, 0]));
+  return {
+    version: VERSION,
+    epoque: 0,
+    temps: 0,
+    res: { ...zero(RESSOURCES), nourriture: 8 },
+    cumul: zero(RESSOURCES),
+    cumulEpoque: zero(RESSOURCES),
+    habitants: 1,
+    naissance: 0,
+    metiers: zero(METIERS),
+    batiments: zero(BATIMENTS),
+    inventions: {},
+    debloque: {},
+    feu: FEU.depart,
+    chantiers: zero(CHANTIERS),
+    caravanes: [],
+    caravanesRevenues: 0,
+    jalons: {},
+    bonusTemps: [],
+    evenement: null,
+    evenementsVus: [],
+    prochainEvenement: 150,
+    journal: [],
+    graine: 12345,
+    sauvegardeLe: Date.now(),
+  };
+}
+
+// --------------------------------------------------------------- Hasard reproductible
+function hasard(e) {
+  e.graine = (e.graine * 1103515245 + 12345) % 2147483648;
+  return e.graine / 2147483648;
+}
+
+function noter(e, texte, type = 'info') {
+  e.journal.unshift({ t: e.temps, texte, type });
+  if (e.journal.length > 40) e.journal.length = 40;
+}
+
+// --------------------------------------------------------------- Ce qui est visible
+export function estVisible(e, categorie, id) {
+  const table = { res: RESSOURCES, metier: METIERS, batiment: BATIMENTS, chantier: CHANTIERS }[categorie];
+  const item = table[id];
+  if (!item) return false;
+  if (categorie === 'chantier') {
+    if (!e.debloque.chantiers) return false;
+    if (item.epoque > e.epoque) return false;
+    return !item.cache || !!e.debloque['chantier:' + id];
+  }
+  if (!item.cache) return true;
+  return !!e.debloque[categorie === 'res' ? 'res:' + id : id];
+}
+
+export function inventionVisible(e, id) {
+  const inv = INVENTIONS[id];
+  if (e.inventions[id]) return false;
+  if (inv.epoque > e.epoque) return false;
+  return (inv.requis || []).every((r) => e.inventions[r]);
+}
+
+// --------------------------------------------------------------- Effets cumulés
+export function effets(e) {
+  const M = {
+    multi: {}, multiMetier: {}, multiBatiment: {}, clic: 1, feu: 1, logementHutte: 0, cap: {}, conso: 1,
+    caravaneDuree: 1, caravaneGain: 0, multiTout: 0,
+  };
+  const appliquer = (eff, fois = 1) => {
+    if (!eff) return;
+    for (const [k, v] of Object.entries(eff.multi || {})) M.multi[k] = (M.multi[k] || 0) + v * fois;
+    for (const [k, v] of Object.entries(eff.multiMetier || {})) M.multiMetier[k] = (M.multiMetier[k] || 0) + v * fois;
+    for (const [k, v] of Object.entries(eff.multiBatiment || {})) M.multiBatiment[k] = (M.multiBatiment[k] || 0) + v * fois;
+    for (const [k, v] of Object.entries(eff.cap || {})) M.cap[k] = (M.cap[k] || 0) + v * fois;
+    if (eff.clic) M.clic *= eff.clic;
+    if (eff.feu) M.feu *= eff.feu;
+    if (eff.logementHutte) M.logementHutte += eff.logementHutte;
+    if (eff.conso) M.conso *= eff.conso;
+    if (eff.caravaneDuree) M.caravaneDuree *= eff.caravaneDuree;
+    if (eff.caravaneGain) M.caravaneGain += eff.caravaneGain;
+    if (eff.multiTout) M.multiTout += eff.multiTout * fois;
+  };
+  for (const id of Object.keys(e.inventions)) appliquer(INVENTIONS[id]?.effet);
+  for (const [id, n] of Object.entries(e.chantiers)) if (n >= TRANCHES) appliquer(CHANTIERS[id].effet);
+  for (const [id, n] of Object.entries(e.batiments)) if (n) appliquer(BATIMENTS[id].effet, n);
+  return M;
+}
+
+export function capacites(e, M = effets(e)) {
+  const caps = {};
+  for (const [id, r] of Object.entries(RESSOURCES)) caps[id] = r.cap + (M.cap[id] || 0);
+  return caps;
+}
+
+export function logement(e, M = effets(e)) {
+  return POPULATION.logementDepart
+    + e.batiments.hutte * (BATIMENTS.hutte.effet.logement + M.logementHutte)
+    + e.batiments.maison * BATIMENTS.maison.effet.logement
+    + e.batiments.maisonPierre * BATIMENTS.maisonPierre.effet.logement;
+}
+
+export const occupes = (e) => Object.values(e.metiers).reduce((a, b) => a + b, 0);
+export const libres = (e) => Math.max(0, e.habitants - occupes(e));
+
+function bonusTemporaire(e, res) {
+  let b = 0;
+  for (const x of e.bonusTemps) if (x.res === res || x.res === 'tout') b += x.multi;
+  return b;
+}
+
+// Taux par seconde : production brute, consommation, et net, pour chaque ressource (et le feu).
+export function taux(e, M = effets(e)) {
+  const prod = {}, conso = {};
+  const ajouter = (t, k, v) => { t[k] = (t[k] || 0) + v; };
+  const multiRes = (res) => 1 + (M.multi[res] || 0) + (res === 'feu' ? 0 : M.multiTout) + bonusTemporaire(e, res);
+  for (const [id, m] of Object.entries(METIERS)) {
+    const n = e.metiers[id];
+    if (!n) continue;
+    if (m.besoinFeu && e.feu <= 0) continue;
+    const manque = Object.keys(m.consomme || {}).some((c) => e.res[c] <= 0);
+    if (manque) continue;
+    for (const [res, v] of Object.entries(m.produit)) ajouter(prod, res, v * n * (1 + (M.multiMetier[id] || 0)) * multiRes(res));
+    for (const [res, v] of Object.entries(m.consomme || {})) ajouter(conso, res, v * n);
+  }
+  for (const [id, b] of Object.entries(BATIMENTS)) {
+    const n = e.batiments[id];
+    if (!n || !b.effet.produit) continue;
+    for (const [res, v] of Object.entries(b.effet.produit)) ajouter(prod, res, v * n * (1 + (M.multiBatiment[id] || 0)) * multiRes(res));
+  }
+  ajouter(conso, 'nourriture', e.habitants * POPULATION.consommation * M.conso);
+  ajouter(conso, 'feu', FEU.decroissance * M.feu);
+  const net = {};
+  for (const k of new Set([...Object.keys(prod), ...Object.keys(conso)])) net[k] = (prod[k] || 0) - (conso[k] || 0);
+  return { prod, conso, net };
+}
+
+// --------------------------------------------------------------- Coûts
+export function coutBatiment(e, id) {
+  const b = BATIMENTS[id];
+  const f = Math.pow(b.facteur, e.batiments[id]);
+  return Object.fromEntries(Object.entries(b.cout).map(([k, v]) => [k, Math.ceil(v * f)]));
+}
+export function coutTranche(id) {
+  return Object.fromEntries(Object.entries(CHANTIERS[id].cout).map(([k, v]) => [k, Math.ceil(v / TRANCHES)]));
+}
+export function coutCaravane() { return CARAVANE.cout; }
+
+export const peutPayer = (e, cout) => Object.entries(cout).every(([k, v]) => e.res[k] >= v);
+function payer(e, cout) { for (const [k, v] of Object.entries(cout)) e.res[k] -= v; }
+// Un coût est-il atteignable avec les stocks maximum actuels ?
+export const stockSuffisant = (e, cout, M = effets(e)) => {
+  const caps = capacites(e, M);
+  return Object.entries(cout).every(([k, v]) => caps[k] >= v);
+};
+
+function cumuler(e, res, n) {
+  e.cumul[res] = (e.cumul[res] || 0) + n;
+  e.cumulEpoque[res] = (e.cumulEpoque[res] || 0) + n;
+}
+
+function gagner(e, res, n, caps) {
+  if (n > 0) cumuler(e, res, n);
+  e.res[res] = Math.min(caps[res], Math.max(0, e.res[res] + n));
+}
+
+// --------------------------------------------------------------- Actions du joueur
+export function ramasser(e, res) {
+  if (!(res in CLIC)) return false;
+  if (res === 'pierre' && !e.debloque['clic:pierre']) return false;
+  const M = effets(e);
+  gagner(e, res, CLIC[res] * M.clic * (1 + bonusTemporaire(e, res)), capacites(e, M));
+  return true;
+}
+
+export function alimenterFeu(e) {
+  if (!peutPayer(e, FEU.alimenterCout) || e.feu >= FEU.max) return false;
+  payer(e, FEU.alimenterCout);
+  e.feu = Math.min(FEU.max, e.feu + FEU.alimenterGain);
+  return true;
+}
+
+export function assigner(e, id, delta) {
+  if (!estVisible(e, 'metier', id)) return false;
+  if (delta > 0 && libres(e) < delta) delta = libres(e);
+  if (delta < 0 && e.metiers[id] < -delta) delta = -e.metiers[id];
+  if (!delta) return false;
+  e.metiers[id] += delta;
+  return true;
+}
+
+export function construire(e, id) {
+  if (!estVisible(e, 'batiment', id)) return false;
+  const cout = coutBatiment(e, id);
+  if (!peutPayer(e, cout)) return false;
+  payer(e, cout);
+  e.batiments[id] += 1;
+  return true;
+}
+
+export function inventer(e, id) {
+  const inv = INVENTIONS[id];
+  if (!inv || !inventionVisible(e, id) || !peutPayer(e, inv.cout)) return false;
+  payer(e, inv.cout);
+  e.inventions[id] = true;
+  for (const d of inv.effet.debloque || []) e.debloque[d] = true;
+  noter(e, `Invention : ${inv.nom}`, 'invention');
+  return true;
+}
+
+export function contribuer(e, id) {
+  if (!estVisible(e, 'chantier', id) || e.chantiers[id] >= TRANCHES) return false;
+  const cout = coutTranche(id);
+  if (!peutPayer(e, cout)) return false;
+  payer(e, cout);
+  e.chantiers[id] += 1;
+  if (e.chantiers[id] >= TRANCHES) noter(e, `${CHANTIERS[id].nom} est achevé !`, 'chantier');
+  return true;
+}
+
+export const placesCaravanes = (e) => (e.debloque.caravanes ? 1 + e.batiments.relais : 0);
+
+export function envoyerCaravane(e) {
+  if (!e.debloque.caravanes || e.caravanes.length >= placesCaravanes(e) || !peutPayer(e, CARAVANE.cout)) return false;
+  payer(e, CARAVANE.cout);
+  const M = effets(e);
+  e.caravanes.push({ depart: e.temps, fin: e.temps + CARAVANE.duree * M.caravaneDuree });
+  return true;
+}
+
+export function choisirEvenement(e, index) {
+  const ev = EVENEMENTS.find((x) => x.id === e.evenement);
+  if (!ev) return null;
+  const choix = ev.choix[index];
+  if (!choix) return null;
+  const caps = capacites(e);
+  for (const [k, v] of Object.entries(choix.effet.gain || {})) gagner(e, k, v, caps);
+  if (choix.effet.habitants) e.habitants += choix.effet.habitants;
+  if (choix.effet.bonusTemps) {
+    const b = choix.effet.bonusTemps;
+    e.bonusTemps.push({ res: b.res, multi: b.multi, fin: e.temps + b.secondes });
+  }
+  e.evenement = null;
+  noter(e, `${ev.titre} : ${choix.resultat}`, 'evenement');
+  return choix.resultat;
+}
+
+// --------------------------------------------------------------- Jalons et époques
+export function jalonAtteint(e, j) {
+  switch (j.type) {
+    case 'habitants': return e.habitants >= j.n;
+    case 'batiment': return e.batiments[j.id] >= j.n;
+    case 'metier': return e.metiers[j.id] >= j.n;
+    case 'invention': return !!e.inventions[j.id];
+    case 'stock': return e.res[j.res] >= j.n;
+    case 'cumul': return (e.cumulEpoque[j.res] || 0) >= j.n;
+    case 'chantier': return j.id ? e.chantiers[j.id] >= TRANCHES : Object.values(e.chantiers).filter((n) => n >= TRANCHES).length >= j.n;
+    case 'caravanes': return e.caravanesRevenues >= j.n;
+    default: return false;
+  }
+}
+export function progressionJalon(e, j) {
+  const v = {
+    habitants: e.habitants, batiment: e.batiments[j.id], metier: e.metiers[j.id], stock: e.res[j.res],
+    cumul: e.cumulEpoque[j.res] || 0, caravanes: e.caravanesRevenues,
+  }[j.type];
+  if (j.type === 'chantier' && j.id) return { actuel: e.chantiers[j.id], cible: TRANCHES };
+  return v === undefined ? null : { actuel: Math.floor(v), cible: j.n };
+}
+export const jalonsEpoque = (ep) => JALONS.map((j, i) => ({ ...j, index: i })).filter((j) => j.epoque === ep);
+export const epoqueTerminee = (e) => jalonsEpoque(e.epoque).every((j) => e.jalons[j.index]);
+export const prochaineEpoque = (e) => EPOQUES[e.epoque + 1];
+
+export function grandBond(e) {
+  const suivante = prochaineEpoque(e);
+  if (!suivante || suivante.bientot || !epoqueTerminee(e)) return false;
+  e.epoque += 1;
+  e.cumulEpoque = Object.fromEntries(Object.keys(e.cumulEpoque).map((k) => [k, 0]));
+  noter(e, `Grand Bond : bienvenue dans l'époque « ${suivante.nom} » !`, 'epoque');
+  return true;
+}
+
+// --------------------------------------------------------------- Le temps qui passe
+export function tick(e, dt) {
+  const M = effets(e);
+  const caps = capacites(e, M);
+  const { prod, conso } = taux(e, M);
+  for (const res of Object.keys(RESSOURCES)) {
+    const p = (prod[res] || 0) * dt, c = (conso[res] || 0) * dt;
+    if (p) cumuler(e, res, p);
+    e.res[res] = Math.min(caps[res], Math.max(0, e.res[res] + p - c));
+  }
+  e.feu = Math.min(FEU.max, Math.max(0, e.feu + ((prod.feu || 0) - (conso.feu || 0)) * dt));
+
+  // Naissances
+  if (e.habitants < logement(e, M) && e.feu > 0 && e.res.nourriture >= POPULATION.coutNaissance) {
+    e.naissance += dt / POPULATION.naissanceSecondes;
+    while (e.naissance >= 1 && e.habitants < logement(e, M) && e.res.nourriture >= POPULATION.coutNaissance) {
+      e.naissance -= 1;
+      e.habitants += 1;
+      e.res.nourriture -= POPULATION.coutNaissance;
+    }
+  } else {
+    e.naissance = Math.min(e.naissance, 0.9);
+  }
+
+  // Caravanes de retour
+  for (const c of e.caravanes.filter((x) => x.fin <= e.temps + dt)) {
+    const or = Math.round((CARAVANE.orMin + hasard(e) * (CARAVANE.orMax - CARAVANE.orMin)) * (1 + M.caravaneGain));
+    gagner(e, 'or', or, caps);
+    let texte = `Une caravane revient avec ${or} or`;
+    if (hasard(e) < CARAVANE.chanceEpices) {
+      gagner(e, 'savoir', CARAVANE.epicesSavoir, caps);
+      texte += ` et des récits lointains (+${CARAVANE.epicesSavoir} savoir)`;
+    }
+    noter(e, texte + '.', 'caravane');
+    e.caravanesRevenues += 1;
+  }
+  e.caravanes = e.caravanes.filter((x) => x.fin > e.temps + dt);
+
+  e.bonusTemps = e.bonusTemps.filter((b) => b.fin > e.temps + dt);
+
+  // Événements
+  if (!e.evenement && e.temps + dt >= e.prochainEvenement) {
+    const possibles = EVENEMENTS.filter((x) => x.epoque <= e.epoque && !e.evenementsVus.slice(-3).includes(x.id));
+    if (possibles.length) {
+      const ev = possibles[Math.floor(hasard(e) * possibles.length)];
+      e.evenement = ev.id;
+      e.evenementsVus.push(ev.id);
+      if (e.evenementsVus.length > 10) e.evenementsVus.shift();
+    }
+    const [a, b] = EVENEMENT_INTERVALLE;
+    e.prochainEvenement = e.temps + dt + a + hasard(e) * (b - a);
+  }
+
+  e.temps += dt;
+
+  // Jalons
+  JALONS.forEach((j, i) => {
+    if (!e.jalons[i] && j.epoque <= e.epoque && jalonAtteint(e, j)) {
+      e.jalons[i] = true;
+      noter(e, `Jalon atteint : ${j.nom}`, 'jalon');
+    }
+  });
+}
+
+// Rattrape le temps passé hors du jeu (plafonné), par pas d'une seconde.
+export function rattraper(e, secondes) {
+  const s = Math.min(HORS_LIGNE_MAX, Math.max(0, Math.floor(secondes)));
+  if (s < 5) return null;
+  const avant = { ...e.res };
+  const habitantsAvant = e.habitants;
+  for (let i = 0; i < s; i++) tick(e, 1);
+  const gains = {};
+  for (const k of Object.keys(e.res)) {
+    const d = Math.floor(e.res[k] - avant[k]);
+    if (d) gains[k] = d;
+  }
+  return { secondes: s, gains, habitants: e.habitants - habitantsAvant };
+}
+
+// --------------------------------------------------------------- Sauvegarde
+export function serialiser(e) {
+  return JSON.stringify({ ...e, sauvegardeLe: Date.now() });
+}
+
+export function charger(texte) {
+  const brut = JSON.parse(texte);
+  if (!brut || typeof brut !== 'object' || !brut.res) throw new Error('Sauvegarde illisible');
+  const base = etatInitial();
+  const e = { ...base, ...brut };
+  for (const k of ['res', 'cumul', 'cumulEpoque', 'metiers', 'batiments', 'chantiers']) e[k] = { ...base[k], ...(brut[k] || {}) };
+  return e;
+}
+
+export const exporter = (e) => btoa(unescape(encodeURIComponent(serialiser(e))));
+export const importer = (code) => charger(decodeURIComponent(escape(atob(code.trim()))));
