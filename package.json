@@ -1,0 +1,10 @@
+{
+  "name": "atelier-des-epoques",
+  "private": true,
+  "type": "module",
+  "description": "L'Atelier des époques : jeu incrémental du studio, du feu de camp jusqu'aux étoiles.",
+  "scripts": {
+    "sim": "node outils/simulation.mjs",
+    "test": "node outils/tests.mjs"
+  }
+}

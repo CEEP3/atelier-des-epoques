@@ -1,0 +1,435 @@
+// Interface de L'Atelier des époques.
+import * as M from './moteur.js';
+import { EPOQUES, RESSOURCES, METIERS, BATIMENTS, INVENTIONS, CHANTIERS, TRANCHES, CARAVANE, FEU, CLIC, EVENEMENTS } from './donnees.js';
+import * as Panorama from './panorama.js';
+import * as Son from './son.js';
+
+const CLE = 'atelier-des-epoques:partie';
+const CLE_SON = 'atelier-des-epoques:son';
+const $ = (s) => document.querySelector(s);
+
+// --------------------------------------------------------------- Chargement de la partie
+let e;
+let rattrapage = null;
+function lireSauvegarde() {
+  try {
+    const t = localStorage.getItem(CLE);
+    if (t) {
+      e = M.charger(t);
+      const absence = (Date.now() - (e.sauvegardeLe || Date.now())) / 1000;
+      rattrapage = M.rattraper(e, absence);
+      return;
+    }
+  } catch { /* sauvegarde absente ou abîmée */ }
+  e = M.etatInitial();
+}
+function sauvegarder() {
+  try { localStorage.setItem(CLE, M.serialiser(e)); } catch { /* stockage indisponible */ }
+}
+lireSauvegarde();
+try { Son.activer(localStorage.getItem(CLE_SON) === '1'); } catch { /* rien */ }
+
+// --------------------------------------------------------------- Mise en forme
+const nf1 = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
+function fmt(n) {
+  const a = Math.abs(n);
+  if (a >= 1e9) return nf1.format(n / 1e9) + ' G';
+  if (a >= 1e6) return nf1.format(n / 1e6) + ' M';
+  if (a >= 1e4) return nf1.format(n / 1e3) + ' k';
+  return String(Math.floor(n));
+}
+const fmtTaux = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + nf1.format(Math.abs(n)) + '/s';
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const duree = (s) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}` : s >= 60 ? `${Math.floor(s / 60)} min` : `${Math.ceil(s)} s`);
+
+function coutHtml(cout, Mx) {
+  const caps = M.capacites(e, Mx);
+  return Object.entries(cout).map(([k, v]) => {
+    const cls = caps[k] < v ? 'trop' : e.res[k] < v ? 'manque' : '';
+    const titre = caps[k] < v ? ' title="Stock maximum trop petit : construisez de quoi stocker"' : '';
+    return `<span class="${cls}"${titre}>${RESSOURCES[k].icone} ${fmt(v)}</span>`;
+  }).join('');
+}
+const avertissementStock = (cout, Mx) => (M.stockSuffisant(e, cout, Mx) ? '' : '<span class="texte">⚠️ Stock maximum trop petit : construisez d\'abord de quoi stocker (remise, grenier, entrepôt…).</span>');
+
+// --------------------------------------------------------------- Onglets
+const ONGLETS = [
+  { id: 'camp', nom: 'Camp', ic: '🔥' },
+  { id: 'tribu', nom: 'Tribu', ic: '👥' },
+  { id: 'batir', nom: 'Bâtir', ic: '🔨' },
+  { id: 'inventer', nom: 'Inventer', ic: '💡' },
+  { id: 'projets', nom: 'Projets', ic: '🏛️', visible: () => e.debloque.chantiers || e.debloque.caravanes },
+  { id: 'jalons', nom: 'Jalons', ic: '🎯' },
+];
+let onglet = 'camp';
+
+function pointsOnglets(Mx) {
+  const p = {};
+  p.batir = Object.keys(BATIMENTS).some((id) => M.estVisible(e, 'batiment', id) && M.peutPayer(e, M.coutBatiment(e, id)));
+  p.inventer = Object.keys(INVENTIONS).some((id) => M.inventionVisible(e, id) && M.peutPayer(e, INVENTIONS[id].cout));
+  p.tribu = M.libres(e) > 0;
+  p.jalons = M.epoqueTerminee(e) && M.prochaineEpoque(e) && !M.prochaineEpoque(e).bientot;
+  p.projets = (e.debloque.caravanes && e.caravanes.length < M.placesCaravanes(e) && M.peutPayer(e, CARAVANE.cout))
+    || Object.keys(CHANTIERS).some((id) => M.estVisible(e, 'chantier', id) && e.chantiers[id] < TRANCHES && M.peutPayer(e, M.coutTranche(id)));
+  return p;
+}
+
+let dernierOnglets = '';
+function rendreOnglets(Mx) {
+  const p = pointsOnglets(Mx);
+  const html = '<div class="in">' + ONGLETS.filter((o) => !o.visible || o.visible()).map((o) =>
+    `<button class="onglet" data-onglet="${o.id}" ${o.id === onglet ? 'aria-current="page"' : ''}><span class="ic">${o.ic}</span>${o.nom}${p[o.id] ? '<span class="point" aria-label="nouveauté"></span>' : ''}</button>`).join('') + '</div>';
+  if (html !== dernierOnglets) { $('#onglets').innerHTML = html; dernierOnglets = html; }
+}
+$('#onglets').addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-onglet]');
+  if (!b) return;
+  onglet = b.dataset.onglet;
+  Son.clic();
+  rendreTout(true);
+  $('#panneau').scrollIntoView({ block: 'nearest' });
+});
+
+// --------------------------------------------------------------- Barre des ressources et de la tribu
+function rendreRessources(Mx) {
+  const caps = M.capacites(e, Mx);
+  const { net } = M.taux(e, Mx);
+  const html = Object.entries(RESSOURCES).filter(([id]) => M.estVisible(e, 'res', id)).map(([id, r]) => {
+    const t = net[id] || 0;
+    const plein = e.res[id] >= caps[id] - 0.01;
+    return `<div class="res${plein ? ' plein' : ''}" title="${r.nom}"><div class="haut-res"><span>${r.icone} ${fmt(e.res[id])}</span><span class="cap">/${fmt(caps[id])}</span></div>
+      <div class="taux ${t > 0.001 ? 'pos' : t < -0.001 ? 'neg' : ''}">${plein ? 'plein' : fmtTaux(t)}</div><div class="jauge"><i style="width:${Math.min(100, e.res[id] / caps[id] * 100)}%"></i></div></div>`;
+  }).join('');
+  $('#ressources').innerHTML = html;
+
+  const loge = M.logement(e, Mx);
+  const famine = e.res.nourriture < 1 && (net.nourriture || 0) < 0;
+  const parts = [
+    `👥 <b>${e.habitants}</b>/${loge} habitants`,
+    `<span>${M.libres(e) ? `<b>${M.libres(e)}</b> sans métier` : 'tous au travail'}</span>`,
+  ];
+  if (e.epoque < 1 || e.feu < FEU.max * 0.5) parts.push(`🔥 feu <span class="jauge-feu"><i style="width:${e.feu}%"></i></span>${e.feu <= 0 ? ' <span class="alerte">éteint !</span>' : ''}`);
+  if (famine) parts.push('<span class="alerte">Famine : plus de naissances</span>');
+  else if (e.habitants >= loge) parts.push('<span>plus de place</span>');
+  $('#tribu-resume').innerHTML = parts.join('');
+}
+
+// --------------------------------------------------------------- Événement
+let dernierEvenement = null;
+function rendreEvenement() {
+  const zone = $('#evenement');
+  if (e.evenement === dernierEvenement) return;
+  dernierEvenement = e.evenement;
+  const ev = EVENEMENTS.find((x) => x.id === e.evenement);
+  if (!ev) { zone.hidden = true; zone.innerHTML = ''; return; }
+  Son.evenement();
+  zone.hidden = false;
+  zone.innerHTML = `<h2>✨ ${esc(ev.titre)}</h2><p>${esc(ev.texte)}</p><div class="choix">${ev.choix.map((c, i) =>
+    `<button class="action secondaire" data-choix="${i}">${esc(c.texte)}</button>`).join('')}</div>`;
+}
+$('#evenement').addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-choix]');
+  if (!b) return;
+  const res = M.choisirEvenement(e, +b.dataset.choix);
+  Son.achat();
+  $('#evenement').innerHTML = `<p>${esc(res || '')}</p>`;
+  setTimeout(() => { dernierEvenement = undefined; rendreEvenement(); }, 2500);
+  rendreTout(true);
+});
+
+// --------------------------------------------------------------- Panneaux
+function conseil(Mx) {
+  const loge = M.logement(e, Mx);
+  const { net } = M.taux(e, Mx);
+  if (e.cumul.bois < 5 && !e.inventions.outils) return 'Touchez « Ramasser du bois » pour commencer. Il faut aussi de la nourriture pour que la tribu grandisse.';
+  if (e.res.nourriture < 1 && (net.nourriture || 0) < 0) return 'Vous manquez de nourriture : ajoutez des cueilleurs dans l\'onglet Tribu.';
+  if (e.feu < 25 && !e.metiers.gardien) return 'Le feu faiblit ! Alimentez-le avec du bois, sinon plus aucune naissance.';
+  if (!e.inventions.outils) return 'Avec 10 bois, inventez les Outils de pierre (onglet Inventer).';
+  if (M.libres(e) > 0) return `${M.libres(e)} habitant${M.libres(e) > 1 ? 's' : ''} sans métier : donnez-leur un travail dans l'onglet Tribu.`;
+  if (e.habitants >= loge) return 'Plus de place pour de nouveaux habitants : construisez une hutte (onglet Bâtir).';
+  if (M.epoqueTerminee(e) && M.prochaineEpoque(e) && !M.prochaineEpoque(e).bientot) return 'Tous les jalons sont atteints : le Grand Bond vous attend dans l\'onglet Jalons !';
+  return null;
+}
+
+function panneauCamp(Mx) {
+  const clic = (res) => CLIC[res] * Mx.clic;
+  const boutons = [
+    `<button class="gros" data-action="ramasser" data-res="nourriture"><span class="emoji">🫐</span><span class="lib">Cueillir</span><span class="sous">+${fmt(clic('nourriture'))} 🍖</span></button>`,
+    `<button class="gros" data-action="ramasser" data-res="bois"><span class="emoji">🪵</span><span class="lib">Ramasser du bois</span><span class="sous">+${fmt(clic('bois'))} 🪵</span></button>`,
+  ];
+  if (e.debloque['clic:pierre']) boutons.push(`<button class="gros" data-action="ramasser" data-res="pierre"><span class="emoji">🪨</span><span class="lib">Tailler la pierre</span><span class="sous">+${fmt(clic('pierre'))} 🪨</span></button>`);
+  boutons.push(`<button class="gros feu" data-action="feu" ${M.peutPayer(e, FEU.alimenterCout) && e.feu < FEU.max ? '' : 'disabled'}><span class="emoji">🔥</span><span class="lib">Alimenter le feu</span><span class="sous">−${FEU.alimenterCout.bois} 🪵 · feu ${Math.round(e.feu)} %</span></button>`);
+  const c = conseil(Mx);
+  return `${c ? `<div class="prochaine">💬 ${esc(c)}</div><div style="height:10px"></div>` : ''}<div class="gros-boutons">${boutons.join('')}</div>
+    <h2>Journal</h2>${journalHtml(6)}`;
+}
+
+function journalHtml(n) {
+  if (!e.journal.length) return '<p class="vide">Le feu crépite. Rien d\'autre ne s\'est encore passé.</p>';
+  return `<ul class="journal">${e.journal.slice(0, n).map((j) => `<li class="j-${j.type}">${esc(j.texte)}</li>`).join('')}</ul>`;
+}
+
+function panneauTribu(Mx) {
+  const lignes = Object.entries(METIERS).filter(([id]) => M.estVisible(e, 'metier', id)).map(([id, m]) => {
+    const mult = 1 + (Mx.multiMetier[id] || 0);
+    const prod = Object.entries(m.produit).map(([res, v]) => {
+      const mr = res === 'feu' ? 1 : 1 + (Mx.multi[res] || 0) + Mx.multiTout;
+      return `+${nf1.format(v * mult * mr)} ${res === 'feu' ? '🔥' : RESSOURCES[res].icone}`;
+    }).join(' ');
+    const conso = Object.entries(m.consomme || {}).map(([res, v]) => ` −${nf1.format(v)} ${RESSOURCES[res].icone}`).join('');
+    const l = M.libres(e);
+    return `<div class="metier"><div><b>${m.icone} ${m.nom}</b><div class="texte">${esc(m.texte)} ${prod}${conso} par seconde chacun.</div></div>
+      <div class="compteur"><button data-action="assigner" data-id="${id}" data-n="-1" ${e.metiers[id] ? '' : 'disabled'} aria-label="Retirer un ${m.nom}">−</button>
+      <b>${e.metiers[id]}</b><button data-action="assigner" data-id="${id}" data-n="1" ${l ? '' : 'disabled'} aria-label="Ajouter un ${m.nom}">+</button>
+      <button class="plus5" data-action="assigner" data-id="${id}" data-n="5" ${l ? '' : 'disabled'}>+5</button></div></div>`;
+  }).join('');
+  return `<h2>${M.libres(e)} habitant${M.libres(e) > 1 ? 's' : ''} sans métier</h2><div class="cartes">${lignes}</div>
+    <p class="vide">Les nouveaux habitants arrivent tant qu'il y a de la place, de la nourriture et un feu allumé.</p>`;
+}
+
+function panneauBatir(Mx) {
+  const cartes = Object.entries(BATIMENTS).filter(([id]) => M.estVisible(e, 'batiment', id)).map(([id, b]) => {
+    const cout = M.coutBatiment(e, id);
+    const ok = M.peutPayer(e, cout);
+    return `<div class="carte${ok ? ' dispo' : ''}"><div class="nom">${b.icone} ${b.nom}<span class="nb">×${e.batiments[id]}</span></div>
+      <button class="action" data-action="construire" data-id="${id}" ${ok ? '' : 'disabled'}>Bâtir</button>
+      <div class="texte">${esc(b.texte)}</div><div class="cout">${coutHtml(cout, Mx)}</div>${avertissementStock(cout, Mx)}</div>`;
+  });
+  return `<div class="cartes">${cartes.join('')}</div>`;
+}
+
+function panneauInventer(Mx) {
+  const dispo = Object.keys(INVENTIONS).filter((id) => M.inventionVisible(e, id));
+  const cartes = dispo.map((id) => {
+    const inv = INVENTIONS[id];
+    const ok = M.peutPayer(e, inv.cout);
+    return `<div class="carte${ok ? ' dispo' : ''}"><div class="nom">💡 ${inv.nom}</div>
+      <button class="action" data-action="inventer" data-id="${id}" ${ok ? '' : 'disabled'}>Inventer</button>
+      <div class="texte">${esc(inv.texte)}</div><div class="cout">${coutHtml(inv.cout, Mx)}</div>${avertissementStock(inv.cout, Mx)}</div>`;
+  });
+  const faites = Object.keys(e.inventions).map((id) => INVENTIONS[id]?.nom).filter(Boolean);
+  const bloquees = Object.entries(INVENTIONS).filter(([id, inv]) => !e.inventions[id] && inv.epoque <= e.epoque && !dispo.includes(id)).length;
+  return `${cartes.length ? `<div class="cartes">${cartes.join('')}</div>` : '<p class="vide">Aucune invention disponible pour l\'instant.</p>'}
+    ${bloquees ? `<p class="vide">${bloquees} autre${bloquees > 1 ? 's' : ''} invention${bloquees > 1 ? 's' : ''} apparaîtr${bloquees > 1 ? 'ont' : 'a'} après celles-ci.</p>` : ''}
+    ${faites.length ? `<h2>Déjà inventé (${faites.length})</h2><p class="texte" style="color:var(--doux);font-size:13px">${faites.map(esc).join(' · ')}</p>` : ''}`;
+}
+
+function panneauProjets(Mx) {
+  let html = '';
+  const chantiers = Object.entries(CHANTIERS).filter(([id]) => M.estVisible(e, 'chantier', id));
+  if (chantiers.length) {
+    html += '<h2>Grands chantiers</h2><div class="cartes">' + chantiers.map(([id, c]) => {
+      const n = e.chantiers[id];
+      const fini = n >= TRANCHES;
+      const cout = M.coutTranche(id);
+      const ok = !fini && M.peutPayer(e, cout);
+      return `<div class="carte${fini ? ' fini' : ok ? ' dispo' : ''}"><div class="nom">🏛️ ${c.nom}</div>
+        ${fini ? '<span>✅ Achevé</span>' : `<button class="action" data-action="contribuer" data-id="${id}" ${ok ? '' : 'disabled'}>Financer</button>`}
+        <div class="texte">${esc(c.texte)} ${fini ? '' : `Tranche ${n + 1} sur ${TRANCHES}.`}</div>
+        <div class="progression"><i style="width:${n / TRANCHES * 100}%"></i></div>
+        ${fini ? '' : `<div class="cout">${coutHtml(cout, Mx)}</div>${avertissementStock(cout, Mx)}`}</div>`;
+    }).join('') + '</div>';
+  }
+  if (e.debloque.caravanes) {
+    const places = M.placesCaravanes(e);
+    const ok = e.caravanes.length < places && M.peutPayer(e, CARAVANE.cout);
+    html += `<h2>Caravanes (${e.caravanes.length}/${places} en route)</h2><div class="cartes">
+      <div class="carte${ok ? ' dispo' : ''}"><div class="nom">🐪 Envoyer une caravane</div>
+      <button class="action" data-action="caravane" ${ok ? '' : 'disabled'}>Envoyer</button>
+      <div class="texte">Elle revient en ${duree(CARAVANE.duree * Mx.caravaneDuree)} avec ${Math.round(CARAVANE.orMin * (1 + Mx.caravaneGain))} à ${Math.round(CARAVANE.orMax * (1 + Mx.caravaneGain))} or, parfois avec des récits lointains (+${CARAVANE.epicesSavoir} savoir). Revenues : ${e.caravanesRevenues}.</div>
+      <div class="cout">${coutHtml(CARAVANE.cout, Mx)}</div></div>
+      ${e.caravanes.map((c, i) => `<div class="carte"><div class="nom">Caravane ${i + 1}</div><span class="texte" data-retour="${i}"></span><div class="progression"><i data-caravane="${i}"></i></div></div>`).join('')}
+    </div>`;
+  }
+  return html || '<p class="vide">Aucun projet pour l\'instant.</p>';
+}
+
+function panneauJalons() {
+  const ep = EPOQUES[e.epoque];
+  const jalons = M.jalonsEpoque(e.epoque);
+  const faits = jalons.filter((j) => e.jalons[j.index]).length;
+  const lignes = jalons.map((j) => {
+    const fait = !!e.jalons[j.index];
+    const p = M.progressionJalon(e, j);
+    return `<div class="jalon${fait ? ' fait' : ''}"><span class="coche">${fait ? '✅' : '⬜'}</span><span class="nom">${esc(j.nom)}</span>
+      <span class="prog">${fait ? '' : p ? `${fmt(Math.min(p.actuel, p.cible))} / ${fmt(p.cible)}` : ''}</span></div>`;
+  }).join('');
+  const suivante = M.prochaineEpoque(e);
+  let bas = '';
+  if (M.epoqueTerminee(e) && suivante && !suivante.bientot) {
+    bas = `<div class="bond"><button class="action" data-action="bond">🚀 Grand Bond vers : ${suivante.nom}</button></div>`;
+  } else if (M.epoqueTerminee(e) && suivante?.bientot) {
+    bas = `<div class="prochaine">🎉 Bravo, vous avez bouclé le Moyen Âge ! La <b>Renaissance</b> arrive dans la prochaine mise à jour du jeu. Votre partie est sauvegardée : vous la reprendrez là où vous en êtes.</div>`;
+  } else if (suivante) {
+    bas = `<div class="prochaine">Prochaine époque : <b>${suivante.nom}</b>. ${esc(suivante.resume)}</div>`;
+  }
+  return `<h2>${ep.nom} · ${faits}/${jalons.length} jalons</h2><p style="margin:0 2px 8px;color:var(--doux)">${esc(ep.resume)}</p>
+    <div>${lignes}</div>${bas}<h2>Journal</h2>${journalHtml(15)}`;
+}
+
+const PANNEAUX = { camp: panneauCamp, tribu: panneauTribu, batir: panneauBatir, inventer: panneauInventer, projets: panneauProjets, jalons: panneauJalons };
+let dernierPanneau = '';
+function rendrePanneau(Mx, force) {
+  if (!PANNEAUX[onglet] || (onglet === 'projets' && !ONGLETS[4].visible())) onglet = 'camp';
+  const html = PANNEAUX[onglet](Mx);
+  if (force || html !== dernierPanneau) {
+    // Ne pas remplacer le panneau pendant un appui en cours : le clic serait perdu.
+    if (!force && appuiEnCours) return;
+    $('#panneau').innerHTML = html;
+    dernierPanneau = html;
+  }
+  // Barres des caravanes, mises à jour en continu
+  e.caravanes.forEach((c, i) => {
+    const p = Math.min(1, (e.temps - c.depart) / (c.fin - c.depart));
+    const barre = document.querySelector(`[data-caravane="${i}"]`);
+    if (barre) barre.style.width = (p * 100) + '%';
+    const t = document.querySelector(`[data-retour="${i}"]`);
+    if (t) t.textContent = `retour dans ${duree(Math.max(0, c.fin - e.temps))}`;
+  });
+}
+
+let appuiEnCours = false;
+$('#panneau').addEventListener('pointerdown', () => { appuiEnCours = true; });
+window.addEventListener('pointerup', () => { setTimeout(() => { appuiEnCours = false; }, 0); });
+window.addEventListener('pointercancel', () => { appuiEnCours = false; });
+
+function flottant(bouton, texte) {
+  // Placé sur la page (et non dans le bouton) pour survivre au rafraîchissement du panneau.
+  const b = bouton.getBoundingClientRect();
+  const s = document.createElement('span');
+  s.className = 'flottant';
+  s.textContent = texte;
+  s.style.position = 'fixed';
+  s.style.left = (b.left + b.width * (0.3 + Math.random() * 0.4)) + 'px';
+  s.style.top = (b.top + b.height * 0.2) + 'px';
+  s.style.zIndex = 20;
+  document.body.append(s);
+  setTimeout(() => s.remove(), 900);
+}
+
+$('#panneau').addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-action]');
+  if (!b || b.disabled) return;
+  const { action, id, res } = b.dataset;
+  let ok = false;
+  switch (action) {
+    case 'ramasser': {
+      const avant = e.res[res];
+      ok = M.ramasser(e, res);
+      if (ok) { Son.clic(); flottant(b, `+${fmt(e.res[res] - avant) || 0}`); }
+      break;
+    }
+    case 'feu': ok = M.alimenterFeu(e); if (ok) Son.feu(); break;
+    case 'assigner': ok = M.assigner(e, id, +b.dataset.n); if (ok) Son.clic(); break;
+    case 'construire': ok = M.construire(e, id); if (ok) Son.achat(); break;
+    case 'inventer': ok = M.inventer(e, id); if (ok) Son.invention(); break;
+    case 'contribuer': ok = M.contribuer(e, id); if (ok) Son.achat(); break;
+    case 'caravane': ok = M.envoyerCaravane(e); if (ok) Son.achat(); break;
+    case 'bond': ok = M.grandBond(e); if (ok) { Son.bond(); montrerBond(); } break;
+  }
+  if (ok) rendreTout(true);
+});
+
+function montrerBond() {
+  const ep = EPOQUES[e.epoque];
+  $('#bond-contenu').innerHTML = `<div class="grand">🚀</div><h2>${ep.nom}</h2><p>${esc(ep.resume)}</p>
+    <p class="petit" style="color:var(--doux)">De nouvelles inventions vous attendent dans l'onglet Inventer.</p>`;
+  $('#bond').showModal();
+  onglet = 'inventer';
+}
+
+// --------------------------------------------------------------- Rendu global
+function rendreTout(force = false) {
+  const Mx = M.effets(e);
+  $('#nom-epoque').textContent = EPOQUES[e.epoque].nom;
+  rendreRessources(Mx);
+  rendreEvenement();
+  rendreOnglets(Mx);
+  rendrePanneau(Mx, force);
+}
+
+// Sons des nouveautés du journal
+let dernierJournal = e.journal[0];
+function sonsJournal() {
+  if (e.journal[0] === dernierJournal) return;
+  const nouveaux = [];
+  for (const j of e.journal) { if (j === dernierJournal) break; nouveaux.push(j); }
+  dernierJournal = e.journal[0];
+  if (nouveaux.some((j) => j.type === 'jalon' || j.type === 'chantier')) Son.jalon();
+}
+
+// --------------------------------------------------------------- Boucles
+let precedent = performance.now();
+setInterval(() => {
+  const maintenant = performance.now();
+  let dt = (maintenant - precedent) / 1000;
+  precedent = maintenant;
+  if (dt > 10) { M.rattraper(e, dt); dt = 0; }
+  if (dt > 0) M.tick(e, dt);
+  sonsJournal();
+}, 200);
+setInterval(() => rendreTout(false), 300);
+setInterval(() => Son.ambiance(e.feu), 700);
+setInterval(sauvegarder, 10000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) sauvegarder(); else precedent = performance.now() - 0; });
+window.addEventListener('pagehide', sauvegarder);
+
+Panorama.initialiser($('#panorama'));
+const animer = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+function image(t) { Panorama.dessiner(e, t); if (animer) requestAnimationFrame(image); }
+requestAnimationFrame(image);
+if (!animer) setInterval(() => Panorama.dessiner(e, performance.now()), 1000);
+
+// --------------------------------------------------------------- Options
+const options = $('#options');
+$('#ouvrir-options').addEventListener('click', () => {
+  $('#opt-son').checked = Son.estActif();
+  $('#code-export').value = M.exporter(e);
+  $('#code-import').value = '';
+  options.showModal();
+});
+$('#opt-son').addEventListener('change', (ev) => {
+  Son.activer(ev.target.checked);
+  try { localStorage.setItem(CLE_SON, ev.target.checked ? '1' : '0'); } catch { /* rien */ }
+  Son.achat();
+});
+$('#copier-code').addEventListener('click', async () => {
+  const t = $('#code-export');
+  t.select();
+  try { await navigator.clipboard.writeText(t.value); $('#copier-code').textContent = 'Copié !'; } catch { document.execCommand?.('copy'); }
+  setTimeout(() => { $('#copier-code').textContent = 'Copier le code'; }, 1500);
+});
+$('#importer-code').addEventListener('click', () => {
+  try {
+    const nouvel = M.importer($('#code-import').value);
+    if (!confirm('Remplacer la partie actuelle par celle de ce code ?')) return;
+    e = nouvel;
+    sauvegarder();
+    options.close();
+    rendreTout(true);
+  } catch {
+    alert('Ce code de sauvegarde est illisible. Vérifiez qu\'il a été copié en entier.');
+  }
+});
+$('#recommencer').addEventListener('click', () => {
+  if (!confirm('Effacer définitivement la partie et recommencer au feu de camp ?')) return;
+  e = M.etatInitial();
+  sauvegarder();
+  options.close();
+  onglet = 'camp';
+  rendreTout(true);
+});
+
+// --------------------------------------------------------------- Retour après une absence
+if (rattrapage) {
+  const g = Object.entries(rattrapage.gains).filter(([, v]) => v > 0)
+    .map(([k, v]) => `<li>${RESSOURCES[k].icone} +${fmt(v)} ${RESSOURCES[k].nom.toLowerCase()}</li>`).join('');
+  $('#retour-contenu').innerHTML = `<p>Votre peuple a continué sans vous pendant ${duree(rattrapage.secondes)}${rattrapage.secondes >= M.HORS_LIGNE_MAX ? ' (le maximum)' : ''}.</p>
+    ${g ? `<ul>${g}</ul>` : '<p>Pas grand-chose n\'a changé.</p>'}${rattrapage.habitants > 0 ? `<p>👥 +${rattrapage.habitants} habitants</p>` : ''}`;
+  $('#retour').showModal();
+}
+
+rendreTout(true);
+
+// Appli installable et hors ligne
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

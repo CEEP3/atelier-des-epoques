@@ -1,0 +1,194 @@
+// Données de jeu de L'Atelier des époques (palier 1 : Préhistoire, Antiquité, Moyen Âge).
+// Tout l'équilibrage se règle ici, sans toucher au moteur. Les nombres sont par seconde.
+
+export const EPOQUES = [
+  { id: 0, nom: 'Préhistoire', resume: 'Un feu dans la nuit, quelques silhouettes autour. Tout commence ici.' },
+  { id: 1, nom: 'Antiquité', resume: 'L\'écriture, le bronze et les premiers grands chantiers.' },
+  { id: 2, nom: 'Moyen Âge', resume: 'Le fer, les moulins, les caravanes et les cathédrales.' },
+  { id: 3, nom: 'Renaissance', resume: 'Bientôt…', bientot: true },
+];
+
+export const RESSOURCES = {
+  nourriture: { nom: 'Nourriture', icone: '🍖', cap: 60 },
+  bois: { nom: 'Bois', icone: '🪵', cap: 60 },
+  pierre: { nom: 'Pierre', icone: '🪨', cap: 60, cache: true },
+  savoir: { nom: 'Savoir', icone: '📜', cap: 40, cache: true },
+  bronze: { nom: 'Bronze', icone: '🔶', cap: 60, cache: true },
+  fer: { nom: 'Fer', icone: '⚙️', cap: 60, cache: true },
+  or: { nom: 'Or', icone: '🪙', cap: 150, cache: true },
+};
+
+// Population
+export const POPULATION = {
+  logementDepart: 2,
+  consommation: 0.11, // nourriture mangée par habitant et par seconde
+  naissanceSecondes: 7, // une naissance toutes les 7 s quand c'est possible
+  coutNaissance: 6, // nourriture
+};
+
+// Le feu de camp (mécanique de la Préhistoire)
+export const FEU = {
+  depart: 60, max: 100, decroissance: 0.45, alimenterCout: { bois: 3 }, alimenterGain: 22,
+};
+
+export const CLIC = { nourriture: 1, bois: 1, pierre: 1 };
+
+export const METIERS = {
+  cueilleur: { nom: 'Cueilleur', icone: '🫐', produit: { nourriture: 0.5 }, texte: 'Cueille des baies et ramène du gibier.' },
+  bucheron: { nom: 'Bûcheron', icone: '🪓', produit: { bois: 0.4 }, texte: 'Ramasse et coupe du bois.' },
+  tailleur: { nom: 'Tailleur de pierre', icone: '⛏️', produit: { pierre: 0.3 }, cache: true, texte: 'Taille la pierre.' },
+  gardien: { nom: 'Gardien du feu', icone: '🔥', produit: { feu: 0.6 }, consomme: { bois: 0.15 }, cache: true, texte: 'Entretient le feu, en brûlant du bois.' },
+  ancien: { nom: 'Ancien', icone: '🧓', produit: { savoir: 0.15 }, cache: true, texte: 'Raconte et transmet. Ne travaille que si le feu brûle.', besoinFeu: true },
+  paysan: { nom: 'Paysan', icone: '🌾', produit: { nourriture: 1.1 }, cache: true, texte: 'Cultive les champs.' },
+  scribe: { nom: 'Scribe', icone: '✍️', produit: { savoir: 0.45 }, cache: true, texte: 'Écrit, compte et archive.' },
+  fondeur: { nom: 'Fondeur', icone: '🔶', produit: { bronze: 0.12 }, consomme: { bois: 0.2 }, cache: true, texte: 'Fond le bronze, en brûlant du bois.' },
+  mineur: { nom: 'Mineur', icone: '⚒️', produit: { fer: 0.14 }, consomme: { nourriture: 0.1 }, cache: true, texte: 'Extrait le fer. Mange un peu plus.' },
+  marchand: { nom: 'Marchand', icone: '🧺', produit: { or: 0.08 }, cache: true, texte: 'Commerce sur le marché.' },
+  copiste: { nom: 'Moine copiste', icone: '📖', produit: { savoir: 0.8 }, cache: true, texte: 'Recopie les livres anciens.' },
+};
+
+// Bâtiments : le coût est multiplié par « facteur » à chaque exemplaire.
+export const BATIMENTS = {
+  hutte: { nom: 'Hutte', icone: '🛖', cout: { bois: 12 }, facteur: 1.45, effet: { logement: 2 }, texte: '+2 places pour la tribu.' },
+  remise: { nom: 'Remise', icone: '🧺', cout: { bois: 28 }, facteur: 1.3, effet: { cap: { bois: 60, pierre: 60 } }, cache: true, texte: '+60 de stock de bois et de pierre.' },
+  grenier: { nom: 'Grenier', icone: '🏚️', cout: { bois: 24, pierre: 10 }, facteur: 1.3, effet: { cap: { nourriture: 80 } }, cache: true, texte: '+80 de stock de nourriture.' },
+  pierreGravee: { nom: 'Pierre gravée', icone: '🗿', cout: { pierre: 22 }, facteur: 1.35, effet: { cap: { savoir: 40 } }, cache: true, texte: '+40 de savoir conservé.' },
+  champ: { nom: 'Champ', icone: '🌱', cout: { bois: 30, nourriture: 20 }, facteur: 1.25, effet: { produit: { nourriture: 0.35 } }, cache: true, texte: '+0,35 nourriture par seconde.' },
+  maison: { nom: 'Maison en briques', icone: '🏠', cout: { bois: 70, pierre: 55 }, facteur: 1.22, effet: { logement: 4 }, cache: true, texte: '+4 places.' },
+  entrepot: { nom: 'Entrepôt', icone: '🏛️', cout: { bois: 70, pierre: 70 }, facteur: 1.3, effet: { cap: { nourriture: 150, bois: 150, pierre: 150, bronze: 60 } }, cache: true, texte: '+150 de stock (+60 de bronze).' },
+  bibliotheque: { nom: 'Bibliothèque', icone: '📚', cout: { pierre: 90, bronze: 12 }, facteur: 1.35, effet: { cap: { savoir: 200 }, multi: { savoir: 0.05 } }, cache: true, texte: '+200 de savoir conservé et +5 % de savoir.' },
+  maisonPierre: { nom: 'Maison de pierre', icone: '🏘️', cout: { pierre: 220, bois: 100, fer: 8 }, facteur: 1.2, effet: { logement: 6 }, cache: true, texte: '+6 places.' },
+  moulin: { nom: 'Moulin', icone: '🌬️', cout: { bois: 220, pierre: 140, fer: 20 }, facteur: 1.28, effet: { produit: { nourriture: 1.6 } }, cache: true, texte: '+1,6 nourriture par seconde.' },
+  halle: { nom: 'Halle', icone: '🏬', cout: { bois: 160, pierre: 160, or: 20 }, facteur: 1.3, effet: { cap: { nourriture: 300, bois: 300, pierre: 300, fer: 120, bronze: 100, or: 200 } }, cache: true, texte: '+300 de stock (+120 de fer, +200 d\'or).' },
+  relais: { nom: 'Relais de caravanes', icone: '🐪', cout: { bois: 120, or: 35 }, facteur: 1.5, effet: { caravanes: 1 }, cache: true, texte: '+1 caravane en route à la fois.' },
+};
+
+// Inventions. « requis » : inventions nécessaires. « epoque » : époque à partir de laquelle on la voit.
+export const INVENTIONS = {
+  // Préhistoire
+  outils: { nom: 'Outils de pierre', epoque: 0, cout: { bois: 10 }, effet: { debloque: ['tailleur', 'clic:pierre', 'res:pierre'], clic: 2 }, texte: 'On peut tailler la pierre. Ramasser rapporte deux fois plus.' },
+  foyer: { nom: 'Foyer de pierres', epoque: 0, requis: ['outils'], cout: { pierre: 12 }, effet: { debloque: ['gardien'], feu: 0.7 }, texte: 'Un gardien peut entretenir le feu. Le feu baisse moins vite.' },
+  paniers: { nom: 'Paniers tressés', epoque: 0, cout: { bois: 22 }, effet: { debloque: ['remise', 'grenier'] }, texte: 'On peut stocker davantage.' },
+  contes: { nom: 'Contes au coin du feu', epoque: 0, requis: ['foyer'], cout: { nourriture: 35 }, effet: { debloque: ['ancien', 'res:savoir', 'pierreGravee'] }, texte: 'Les anciens transmettent le savoir, tant que le feu brûle.' },
+  lances: { nom: 'Lances de chasse', epoque: 0, requis: ['outils'], cout: { bois: 30, pierre: 20, savoir: 5 }, effet: { multiMetier: { cueilleur: 0.5 } }, texte: 'Cueilleurs +50 %.' },
+  haches: { nom: 'Haches polies', epoque: 0, requis: ['outils'], cout: { pierre: 35, savoir: 10 }, effet: { multiMetier: { bucheron: 0.5 } }, texte: 'Bûcherons +50 %.' },
+  peintures: { nom: 'Peintures rupestres', epoque: 0, requis: ['contes'], cout: { pierre: 20, savoir: 18 }, effet: { multi: { savoir: 0.25 } }, texte: 'Savoir +25 %.' },
+  peaux: { nom: 'Vêtements de peau', epoque: 0, requis: ['lances'], cout: { nourriture: 50, savoir: 15 }, effet: { logementHutte: 1 }, texte: 'Chaque hutte accueille une personne de plus.' },
+  agriculture: { nom: 'Agriculture', epoque: 0, requis: ['peintures', 'paniers'], cout: { nourriture: 90, savoir: 35 }, effet: { debloque: ['paysan', 'champ'] }, texte: 'Les paysans cultivent. On peut semer des champs.' },
+  // Antiquité
+  ecriture: { nom: 'Écriture', epoque: 1, cout: { savoir: 195, pierre: 165 }, effet: { debloque: ['scribe'], cap: { savoir: 100 } }, texte: 'Les scribes produisent du savoir. +100 de savoir conservé.' },
+  bronze: { nom: 'Bronze', epoque: 1, cout: { pierre: 230, bois: 230, savoir: 150 }, effet: { debloque: ['fondeur', 'res:bronze'] }, texte: 'Les fondeurs coulent le bronze.' },
+  briques: { nom: 'Briques cuites', epoque: 1, cout: { bois: 300, pierre: 165, savoir: 135 }, effet: { debloque: ['maison'] }, texte: 'Des maisons plus grandes.' },
+  lampes: { nom: 'Lampes à huile', epoque: 1, cout: { nourriture: 260, bronze: 20 }, effet: { feu: 0.25 }, texte: 'Le feu ne baisse presque plus.' },
+  roue: { nom: 'La roue', epoque: 1, requis: ['bronze'], cout: { bois: 400, bronze: 50, savoir: 195 }, effet: { multi: { bois: 0.25, pierre: 0.25 } }, texte: 'Bois et pierre +25 %.' },
+  mathematiques: { nom: 'Mathématiques', epoque: 1, requis: ['ecriture'], cout: { savoir: 495 }, effet: { multi: { savoir: 0.3 }, debloque: ['entrepot'] }, texte: 'Savoir +30 %. On peut bâtir des entrepôts.' },
+  irrigation: { nom: 'Irrigation', epoque: 1, requis: ['bronze'], cout: { savoir: 360, bronze: 80 }, effet: { multiMetier: { paysan: 0.5 }, multiBatiment: { champ: 0.5 } }, texte: 'Paysans et champs +50 %.' },
+  lois: { nom: 'Code de lois', epoque: 1, requis: ['ecriture'], cout: { savoir: 430, bronze: 70 }, effet: { conso: 0.8 }, texte: 'Les habitants mangent 20 % de moins.' },
+  architecture: { nom: 'Architecture', epoque: 1, requis: ['briques', 'mathematiques'], cout: { pierre: 495, bronze: 100, savoir: 400 }, effet: { debloque: ['chantiers'] }, texte: 'Les grands chantiers deviennent possibles.' },
+  philosophie: { nom: 'Philosophie', epoque: 1, requis: ['mathematiques'], cout: { savoir: 855 }, effet: { debloque: ['bibliotheque'], multi: { savoir: 0.2 } }, texte: 'Savoir +20 %. On peut bâtir des bibliothèques.' },
+  // Moyen Âge
+  fer: { nom: 'Le fer', epoque: 2, cout: { pierre: 550, bois: 500, savoir: 500 }, effet: { debloque: ['mineur', 'res:fer', 'maisonPierre'] }, texte: 'Les mineurs extraient le fer.' },
+  moulinEau: { nom: 'Moulin à eau', epoque: 2, requis: ['fer'], cout: { bois: 500, fer: 45, savoir: 400 }, effet: { debloque: ['moulin'] }, texte: 'On peut bâtir des moulins.' },
+  monnaie: { nom: 'Monnaie', epoque: 2, cout: { bronze: 125, savoir: 500 }, effet: { debloque: ['marchand', 'res:or', 'halle'] }, texte: 'Les marchands rapportent de l\'or.' },
+  routes: { nom: 'Routes commerciales', epoque: 2, requis: ['monnaie'], cout: { or: 75, nourriture: 500, savoir: 600 }, effet: { debloque: ['caravanes', 'relais'] }, texte: 'On peut envoyer des caravanes.' },
+  charrue: { nom: 'Charrue lourde', epoque: 2, requis: ['fer'], cout: { fer: 125, bois: 500 }, effet: { multiMetier: { paysan: 0.5 } }, texte: 'Paysans +50 %.' },
+  assolement: { nom: 'Assolement triennal', epoque: 2, requis: ['charrue'], cout: { savoir: 800, fer: 75 }, effet: { multi: { nourriture: 0.4 } }, texte: 'Nourriture +40 %.' },
+  monasteres: { nom: 'Monastères', epoque: 2, requis: ['monnaie'], cout: { pierre: 750, savoir: 750, or: 100 }, effet: { debloque: ['copiste'] }, texte: 'Les moines copistes produisent beaucoup de savoir.' },
+  boussole: { nom: 'Boussole', epoque: 2, requis: ['routes'], cout: { fer: 100, savoir: 875, or: 150 }, effet: { caravaneDuree: 0.7, caravaneGain: 0.3 }, texte: 'Caravanes plus rapides et plus rentables.' },
+  voutes: { nom: 'Voûtes gothiques', epoque: 2, requis: ['fer', 'monasteres'], cout: { pierre: 1125, fer: 150, or: 200, savoir: 1000 }, effet: { debloque: ['chantier:cathedrale'] }, texte: 'Le chantier de la cathédrale peut commencer.' },
+  universites: { nom: 'Universités', epoque: 2, requis: ['monasteres'], cout: { savoir: 1625, or: 300 }, effet: { multi: { savoir: 0.5 } }, texte: 'Savoir +50 %.' },
+};
+
+// Grands chantiers : payés en 10 tranches, ils donnent un bonus permanent une fois achevés.
+export const CHANTIERS = {
+  jardins: { nom: 'Les Jardins en terrasses', epoque: 1, cout: { pierre: 720, bois: 720, nourriture: 720 }, effet: { multi: { nourriture: 0.3 } }, texte: 'Nourriture +30 %.' },
+  phare: { nom: 'Le Grand Phare', epoque: 1, cout: { pierre: 960, bronze: 140, savoir: 285 }, effet: { multi: { savoir: 0.25 }, cap: { savoir: 200 } }, texte: 'Savoir +25 % et +200 de savoir conservé.' },
+  cathedrale: { nom: 'La Cathédrale', epoque: 2, cache: true, cout: { pierre: 1920, fer: 160, or: 240 }, effet: { multiTout: 0.15 }, texte: 'Toute la production +15 %.' },
+};
+export const TRANCHES = 10;
+
+// Caravanes (Moyen Âge)
+export const CARAVANE = {
+  cout: { nourriture: 60, bois: 40 }, duree: 90, orMin: 14, orMax: 26, chanceEpices: 0.3, epicesSavoir: 45,
+};
+
+// Jalons : tous ceux d'une époque débloquent le Grand Bond.
+// Types : habitants, batiment, metier, invention, stock (quantité à un instant), cumul (total produit),
+// chantier, caravanes (nombre revenues).
+export const JALONS = [
+  { epoque: 0, nom: 'Une petite tribu', type: 'habitants', n: 6 },
+  { epoque: 0, nom: 'Le feu ne s\'éteint jamais', type: 'metier', id: 'gardien', n: 1 },
+  { epoque: 0, nom: 'Les premières histoires', type: 'invention', id: 'contes' },
+  { epoque: 0, nom: 'Un vrai campement', type: 'batiment', id: 'hutte', n: 6 },
+  { epoque: 0, nom: 'Des réserves pour l\'hiver', type: 'stock', res: 'nourriture', n: 120 },
+  { epoque: 0, nom: 'Les premiers champs', type: 'invention', id: 'agriculture' },
+
+  { epoque: 1, nom: 'Une cité', type: 'habitants', n: 35 },
+  { epoque: 1, nom: 'Les premiers écrits', type: 'invention', id: 'ecriture' },
+  { epoque: 1, nom: 'L\'âge du bronze', type: 'cumul', res: 'bronze', n: 200 },
+  { epoque: 1, nom: 'Des rues de briques', type: 'batiment', id: 'maison', n: 5 },
+  { epoque: 1, nom: 'Une merveille', type: 'chantier', n: 1 },
+  { epoque: 1, nom: 'Les savants', type: 'cumul', res: 'savoir', n: 6000 },
+  { epoque: 1, nom: 'L\'amour de la sagesse', type: 'invention', id: 'philosophie' },
+
+  { epoque: 2, nom: 'Un royaume', type: 'habitants', n: 70 },
+  { epoque: 2, nom: 'L\'âge du fer', type: 'invention', id: 'fer' },
+  { epoque: 2, nom: 'Des routes lointaines', type: 'caravanes', n: 6 },
+  { epoque: 2, nom: 'Un trésor', type: 'cumul', res: 'or', n: 600 },
+  { epoque: 2, nom: 'Le pain de tous', type: 'batiment', id: 'moulin', n: 3 },
+  { epoque: 2, nom: 'Vers le ciel', type: 'chantier', id: 'cathedrale' },
+  { epoque: 2, nom: 'Le savoir partagé', type: 'invention', id: 'universites' },
+];
+
+// Événements : de temps en temps, un choix à faire.
+export const EVENEMENTS = [
+  {
+    id: 'comete', epoque: 0, titre: 'Une comète traverse le ciel',
+    texte: 'La tribu est fascinée par cette lumière qui file dans la nuit.',
+    choix: [
+      { texte: 'L\'observer toute la nuit', effet: { gain: { savoir: 15 } }, resultat: '+15 savoir : les anciens en tirent une légende.' },
+      { texte: 'Y voir un signe : on fête !', effet: { gain: { nourriture: -15 }, bonusTemps: { res: 'tout', multi: 0.25, secondes: 120 } }, resultat: '−15 nourriture, mais tout le monde travaille 25 % plus vite pendant 2 minutes.' },
+    ],
+  },
+  {
+    id: 'voyageur', epoque: 0, titre: 'Un voyageur s\'approche du feu',
+    texte: 'Il porte un sac de pierres taillées et a l\'air affamé.',
+    choix: [
+      { texte: 'Partager le repas', effet: { gain: { nourriture: -10, pierre: 25 } }, resultat: '−10 nourriture, +25 pierre.' },
+      { texte: 'Lui demander de rester', effet: { habitants: 1 }, resultat: 'Il s\'installe avec vous : +1 habitant.' },
+    ],
+  },
+  {
+    id: 'crue', epoque: 1, titre: 'Le fleuve sort de son lit',
+    texte: 'Les champs sont inondés, mais la terre sera plus fertile ensuite.',
+    choix: [
+      { texte: 'Sauver les récoltes', effet: { gain: { nourriture: -40, bois: -20 } }, resultat: '−40 nourriture et −20 bois, mais les réserves sont à l\'abri.' },
+      { texte: 'Laisser faire la nature', effet: { bonusTemps: { res: 'nourriture', multi: 0.6, secondes: 240 } }, resultat: 'Nourriture +60 % pendant 4 minutes, une fois l\'eau retirée.' },
+    ],
+  },
+  {
+    id: 'philosophe', epoque: 1, titre: 'Un débat enflammé sur la place',
+    texte: 'Deux penseurs s\'affrontent devant la foule.',
+    choix: [
+      { texte: 'Écouter jusqu\'au bout', effet: { gain: { savoir: 60 } }, resultat: '+60 savoir.' },
+      { texte: 'Organiser des jeux à la place', effet: { bonusTemps: { res: 'tout', multi: 0.2, secondes: 180 } }, resultat: 'Toute la production +20 % pendant 3 minutes.' },
+    ],
+  },
+  {
+    id: 'foire', epoque: 2, titre: 'Une grande foire s\'installe',
+    texte: 'Marchands et jongleurs arrivent de tout le royaume.',
+    choix: [
+      { texte: 'Vendre nos surplus', effet: { gain: { nourriture: -80, or: 40 } }, resultat: '−80 nourriture, +40 or.' },
+      { texte: 'Inviter les artisans à rester', effet: { habitants: 3 }, resultat: '+3 habitants.' },
+    ],
+  },
+  {
+    id: 'manuscrit', epoque: 2, titre: 'Un manuscrit oublié',
+    texte: 'Des moines découvrent un vieux texte au fond d\'une crypte.',
+    choix: [
+      { texte: 'Le recopier', effet: { gain: { savoir: 150 } }, resultat: '+150 savoir.' },
+      { texte: 'Le vendre à un riche seigneur', effet: { gain: { or: 50 } }, resultat: '+50 or.' },
+    ],
+  },
+];
+export const EVENEMENT_INTERVALLE = [240, 420]; // secondes entre deux événements

@@ -1,8 +1,50 @@
 # L'Atelier des époques
 
 Jeu incrémental du studio : faire grandir une civilisation du feu de camp jusqu'aux étoiles, invention après
-invention.
+invention. Solo, dans le navigateur, sur téléphone comme sur PC ; installable comme une appli et jouable hors
+ligne.
 
 **Jouer : <https://ceep3.github.io/atelier-des-epoques/>**
 
-En préparation. Fiche du jeu : [CEEP3/studio, jeux/atelier-des-epoques.md](https://github.com/CEEP3/studio/blob/main/jeux/atelier-des-epoques.md).
+## Le jeu
+
+- **Le camp** : on ramasse du bois, de la nourriture et de la pierre, et on entretient le feu. Sans feu, plus de
+  naissances.
+- **La tribu** : chaque habitant reçoit un métier (cueilleur, bûcheron, tailleur, gardien du feu, ancien…) et
+  produit tout seul.
+- **Bâtir** : huttes et maisons pour loger la tribu, remises, greniers et entrepôts pour stocker, champs et
+  moulins pour nourrir. Chaque exemplaire coûte un peu plus cher.
+- **Inventer** : un arbre d'inventions qui débloque métiers, bâtiments et bonus.
+- **Les jalons** : chaque époque a ses objectifs ; tous réussis, ils ouvrent le **Grand Bond** vers l'époque
+  suivante.
+- **Projets** : grands chantiers en 10 tranches (Jardins en terrasses, Grand Phare, Cathédrale) et caravanes.
+- **Événements** de temps en temps, avec un choix à faire.
+- **Hors ligne** : la production continue pendant l'absence (8 heures au maximum).
+
+Palier 1 (cette version) : Préhistoire, Antiquité, Moyen Âge. À venir : Renaissance, Révolution industrielle,
+Ère électrique, Ère numérique, Ère spatiale, puis le lancement de la fusée et la nouvelle ère.
+
+## Technique
+
+- `jeu/` : le jeu, en HTML, CSS et JavaScript sans dépendance ni étape de construction (publié tel quel).
+  - `donnees.js` : **tout l'équilibrage** (ressources, métiers, bâtiments, inventions, jalons, chantiers,
+    caravanes, événements).
+  - `moteur.js` : les règles, sans affichage. `ui.js` : l'interface. `panorama.js` : le pixel art.
+    `son.js` : les sons synthétisés (coupés par défaut).
+  - `sw.js` et `manifest.webmanifest` : appli installable et hors ligne. **Changer `VERSION` dans `sw.js` à
+    chaque mise à jour.**
+- Sauvegarde dans le navigateur (`localStorage`), toutes les 10 secondes et à la fermeture, avec un code
+  d'export et d'import dans les options pour changer d'appareil.
+- Publication sur GitHub Pages par `.github/workflows/pages.yml` à chaque mise à jour de `main`.
+
+## Outils (Node 20+)
+
+```bash
+npm test                      # tests du moteur
+npm run sim                   # partie complète par un joueur robot : temps par époque
+node outils/simulation.mjs --verbeux            # détail jalon par jalon
+node outils/simulation.mjs --arret 50 --sortie partie.json   # sauvegarde d'une partie avancée
+```
+
+Repères actuels (joueur robot très efficace) : Préhistoire ≈ 11 min, Antiquité ≈ 28 min, Moyen Âge ≈ 31 min.
+Un vrai joueur met nettement plus longtemps.
