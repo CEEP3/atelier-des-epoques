@@ -25,6 +25,7 @@ jobs:
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: jeu
+          # Le jeu est maintenant servi par le serveur CEEP3 : Pages ne publie plus qu'une redirection.
+          path: pages-redirection
       - id: deploiement
         uses: actions/deploy-pages@v4
