@@ -26,6 +26,39 @@ function lireSauvegarde() {
 function sauvegarder() {
   try { localStorage.setItem(CLE, M.serialiser(e)); } catch { /* stockage indisponible */ }
 }
+// Déménagement depuis ceep3.github.io : la partie arrive dans l'adresse (#ceep3-demenagement=…),
+// jamais envoyée au serveur. Une seule fois par appareil.
+async function lireColis(h) {
+  try {
+    const m = h.match(/^#ceep3-demenagement=([zj])\.([A-Za-z0-9_-]+)$/);
+    if (!m) return null;
+    const b = atob(m[2].replace(/-/g, '+').replace(/_/g, '/'));
+    const o = Uint8Array.from(b, (c) => c.charCodeAt(0));
+    const t = m[1] === 'z'
+      ? await new Response(new Blob([o]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
+      : new TextDecoder().decode(o);
+    return JSON.parse(t);
+  } catch { return null; }
+}
+async function recevoirDemenagement() {
+  const h = location.hash;
+  if (!h.startsWith('#ceep3-demenagement=')) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  const MARQUE = 'ceep3-demenagement:atelier-des-epoques';
+  try {
+    if (localStorage.getItem(MARQUE)) return;
+    const o = await lireColis(h);
+    if (!o || o.app !== 'atelier-des-epoques' || typeof o.partie !== 'string') return;
+    M.charger(o.partie); // vérifie que la partie est lisible
+    if (!localStorage.getItem(CLE) || confirm('Ta partie de l\'ancienne adresse (ceep3.github.io) est arrivée. Remplacer la partie déjà commencée ici ?')) {
+      localStorage.setItem(CLE, o.partie);
+      if (o.son === '0' || o.son === '1') localStorage.setItem(CLE_SON, o.son);
+      setTimeout(() => alert('Ta partie a suivi le déménagement.'), 300);
+    }
+    localStorage.setItem(MARQUE, '1');
+  } catch { /* colis abîmé : on garde ce qui est là */ }
+}
+await recevoirDemenagement();
 lireSauvegarde();
 try { Son.activer(localStorage.getItem(CLE_SON) === '1'); } catch { /* rien */ }
 
