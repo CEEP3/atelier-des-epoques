@@ -4,19 +4,77 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>L'Atelier des époques a déménagé</title>
-<script>
-  // Garde la fin de l'adresse (#…, ?…, sous-page) en passant sur le serveur CEEP3.
-  (function () {
-    var base = '/atelier-des-epoques/', p = location.pathname, reste = '';
-    if (p.toLowerCase().indexOf(base.toLowerCase()) === 0) reste = p.slice(base.length);
-    location.replace('https://serveur.tail43c9a7.ts.net/atelier-des-epoques/' + reste + location.search + location.hash);
-  })();
-</script>
-<meta http-equiv="refresh" content="1; url=https://serveur.tail43c9a7.ts.net/atelier-des-epoques/">
+<noscript><meta http-equiv="refresh" content="0; url=https://serveur.tail43c9a7.ts.net/atelier-des-epoques/"></noscript>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 34rem; margin: 3rem auto; padding: 0 1rem; line-height: 1.5 }
+  #secours { display: none; border: 2px solid #c80; border-radius: 8px; padding: .5rem 1rem; margin-top: 1rem }
+  button { font: inherit; padding: .5rem 1rem; cursor: pointer }
+</style>
 </head>
-<body style="font-family: system-ui, sans-serif; max-width: 32rem; margin: 3rem auto; padding: 0 1rem; line-height: 1.5">
+<body>
 <h1>L'Atelier des époques a déménagé</h1>
-<p>Nouvelle adresse : <a href="https://serveur.tail43c9a7.ts.net/atelier-des-epoques/">https://serveur.tail43c9a7.ts.net/atelier-des-epoques/</a></p>
+<p id="etat">Passage à la nouvelle adresse…</p>
+<p>Nouvelle adresse : <a id="lien" href="https://serveur.tail43c9a7.ts.net/atelier-des-epoques/">https://serveur.tail43c9a7.ts.net/atelier-des-epoques/</a></p>
 <p>Si tu avais installé l'appli, réinstalle-la depuis cette nouvelle adresse.</p>
+<div id="secours">
+  <p><strong>Tes données sont trop grosses pour suivre toutes seules.</strong> Télécharge-les, puis importe-les sur la
+  nouvelle adresse.</p>
+  <p><button id="telecharger">Télécharger mes données</button></p>
+  <p id="aide"></p>
+  <p><a href="https://serveur.tail43c9a7.ts.net/atelier-des-epoques/">Continuer vers la nouvelle adresse</a></p>
+</div>
+<script>
+// Redirection vers le serveur CEEP3, en emportant les données enregistrées sur cet appareil pour l'ancienne
+// adresse. Elles voyagent dans la fin de l'adresse (#ceep3-demenagement=…) : le navigateur ne l'envoie à aucun
+// serveur, et la nouvelle adresse l'efface dès qu'elle a récupéré les données.
+(function () {
+  var NEUF = 'https://serveur.tail43c9a7.ts.net/atelier-des-epoques/', BASE = '/atelier-des-epoques/', LIMITE = 500000;
+  // Partie de L'Atelier des époques sur l'ancienne adresse
+  function collecter() {
+    var partie = null, son = null;
+    try { partie = localStorage.getItem('atelier-des-epoques:partie'); son = localStorage.getItem('atelier-des-epoques:son'); } catch (e) {}
+    return Promise.resolve(partie ? { app: 'atelier-des-epoques', partie: partie, son: son } : null);
+  }
+  // Secours : le « code de sauvegarde » du jeu, à coller dans Options → Importer
+  function versFichier(o) { return btoa(unescape(encodeURIComponent(o.partie))); }
+  var FICHIER = 'atelier-code-de-sauvegarde.txt', AIDE = 'Dans le jeu, ouvre les options, colle le contenu de ce fichier dans la case « Collez ici un code de sauvegarde », puis « Charger ce code ».';
+
+  function base64url(octets) {
+    var s = '', i;
+    for (i = 0; i < octets.length; i += 0x8000) s += String.fromCharCode.apply(null, octets.subarray(i, i + 0x8000));
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function emballer(o) {
+    var octets = new TextEncoder().encode(JSON.stringify(o));
+    if (!window.CompressionStream) return Promise.resolve('j.' + base64url(octets));
+    var flux = new Blob([octets]).stream().pipeThrough(new CompressionStream('gzip'));
+    return new Response(flux).arrayBuffer().then(function (b) { return 'z.' + base64url(new Uint8Array(b)); });
+  }
+  function secours(o) {
+    document.getElementById('etat').textContent = '';
+    document.getElementById('secours').style.display = 'block';
+    document.getElementById('aide').textContent = AIDE;
+    document.getElementById('telecharger').onclick = function () {
+      var contenu = typeof versFichier === 'function' ? versFichier(o) : JSON.stringify(o, null, 1);
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([contenu], { type: 'application/octet-stream' }));
+      a.download = FICHIER; a.click();
+    };
+  }
+
+  // Sans données : garder la fin de l'adresse (#…, ?…, sous-page)
+  var p = location.pathname, reste = '';
+  if (p.toLowerCase().indexOf(BASE.toLowerCase()) === 0) reste = p.slice(BASE.length);
+  var cible = NEUF + reste + location.search + location.hash;
+
+  collecter().then(function (o) {
+    if (!o) return location.replace(cible);
+    return emballer(o).then(function (colis) {
+      if (colis.length > LIMITE) return secours(o);
+      location.replace(NEUF + '#ceep3-demenagement=' + colis);
+    });
+  }).catch(function () { location.replace(cible); });
+})();
+</script>
 </body>
 </html>
