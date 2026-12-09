@@ -21,7 +21,7 @@ export const FICHES = {
   // ------------------------------------------------------------------ Bâtiments
   'batiment:hutte': {
     titre: 'Les premières maisons',
-    texte: 'Les premières habitations étaient des huttes de branches, de peaux ou même d\'os, autour d\'un foyer. En Ukraine, à Mejyritch, on a retrouvé des huttes vieilles d\'environ 15 000 ans, construites avec des os de mammouths.',
+    texte: 'Les premières habitations étaient des huttes de branches, de peaux ou même d\'os, autour d\'un foyer. En Ukraine, à Mejyritch, on a retrouvé des huttes vieilles d\'environ 18 000 ans, construites avec des os de mammouths.',
   },
   'batiment:remise': {
     titre: 'Mettre à l\'abri',
@@ -33,11 +33,11 @@ export const FICHES = {
   },
   'batiment:pierreGravee': {
     titre: 'Des signes avant l\'écriture',
-    texte: 'Bien avant l\'écriture, les humains gravaient des signes sur la pierre et l\'os. En Afrique du Sud, dans la grotte de Blombos, un morceau d\'ocre gravé de lignes croisées a environ 75 000 ans.',
+    texte: 'Bien avant l\'écriture, les humains gravaient des signes sur la pierre et l\'os. En Afrique du Sud, dans la grotte de Blombos, des morceaux d\'ocre gravés de lignes croisées ont plus de 70 000 ans.',
   },
   'batiment:champ': {
     titre: 'Les premiers champs',
-    texte: 'Les premiers champs de blé et d\'orge apparaissent il y a environ 11 000 ans dans le Croissant fertile (actuels Irak, Syrie, Turquie). Cultiver la terre oblige à rester au même endroit : les villages deviennent permanents.',
+    texte: 'Les premiers champs de blé et d\'orge apparaissent il y a environ 11 000 ans dans le Croissant fertile (actuels Irak, Syrie, Turquie, Israël, Jordanie…). Cultiver la terre oblige à rester au même endroit : les villages deviennent permanents.',
   },
   'batiment:maison': {
     titre: 'Les maisons en briques',
@@ -61,7 +61,7 @@ export const FICHES = {
   },
   'batiment:moulin': {
     titre: 'L\'âge des moulins',
-    texte: 'Le moulin à eau était connu dès l\'Antiquité, mais il se répand partout au Moyen Âge. En 1086, le Domesday Book, grand recensement de l\'Angleterre, compte déjà plus de 5 000 moulins.',
+    texte: 'Le moulin à eau était connu dès l\'Antiquité, mais il se répand partout au Moyen Âge. En 1086, le Domesday Book, grand recensement de l\'Angleterre, compte déjà plus de 5 600 moulins.',
   },
   'batiment:halle': {
     titre: 'Les halles',
@@ -95,7 +95,7 @@ export const FICHES = {
   },
   'invention:lances': {
     titre: 'Les lances de Schöningen',
-    texte: 'En Allemagne, à Schöningen, on a retrouvé des lances en bois vieilles de 200 000 à 300 000 ans. Elles montrent que les chasseurs de cette époque savaient déjà chasser de grands animaux.',
+    texte: 'En Allemagne, à Schöningen, on a retrouvé des lances en bois vieilles d\'environ 200 000 ans (d\'après une datation de 2025). Elles montrent que les chasseurs de cette époque savaient déjà chasser de grands animaux.',
   },
   'invention:haches': {
     titre: 'La hache polie',
@@ -133,7 +133,7 @@ export const FICHES = {
   },
   'invention:roue': {
     titre: 'La roue',
-    texte: 'La roue apparaît il y a environ 5 500 ans, en Mésopotamie et en Europe, à la fois pour le tour du potier et pour les chariots. Les premières roues de chariot étaient pleines, taillées dans des planches.',
+    texte: 'Le tour du potier apparaît en Mésopotamie, puis, il y a environ 5 500 ans, la roue des chariots, en Mésopotamie et en Europe. Les premières roues de chariot étaient pleines, taillées dans des planches.',
   },
   'invention:mathematiques': {
     titre: 'Compter par 60',
@@ -195,7 +195,7 @@ export const FICHES = {
   },
   'invention:universites': {
     titre: 'Les premières universités',
-    texte: 'Les premières universités d\'Europe naissent aux XIIe et XIIIe siècles, à Bologne, Paris et Oxford. On y étudie en latin la théologie, le droit, la médecine et les « arts ».',
+    texte: 'Les premières universités d\'Europe naissent à partir de la fin du XIe siècle : Bologne d\'abord, puis Paris et Oxford. On y étudie en latin la théologie, le droit, la médecine et les « arts ».',
   },
 
   // ------------------------------------------------------------------ Événements
@@ -213,7 +213,7 @@ export const FICHES = {
   },
   'evenement:philosophe': {
     titre: 'L\'agora',
-    texte: 'À Athènes, l\'agora était la grande place de la cité : on y faisait le marché, on y votait et on y débattait. Socrate y discutait avec tous ceux qu\'il croisait.',
+    texte: 'À Athènes, l\'agora était la grande place de la cité : on y faisait le marché, on y rendait la justice et on y débattait. Socrate y discutait avec tous ceux qu\'il croisait.',
   },
   'evenement:foire': {
     titre: 'Les foires de Champagne',
