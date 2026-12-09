@@ -148,6 +148,9 @@ function rendreRessources(Mx) {
 }
 
 // --------------------------------------------------------------- Événement
+// Les effets sont écrits à partir des données : ce qui est affiché est toujours exact.
+const effetHtml = (effet, pare) => M.decrireEffet(effet, pare)
+  .map((x) => `<span class="${x.bon ? 'bonus' : 'malus'}">${esc(x.texte)}</span>`).join(' ');
 let dernierEvenement = null;
 function rendreEvenement() {
   const zone = $('#evenement');
@@ -157,10 +160,23 @@ function rendreEvenement() {
   if (!ev) { zone.hidden = true; zone.innerHTML = ''; return; }
   Son.evenement();
   zone.hidden = false;
-  zone.innerHTML = `<h2>✨ ${esc(ev.titre)}</h2><p>${esc(ev.texte)}</p><div class="choix">${ev.choix.map((c, i) =>
-    `<button class="action secondaire" data-choix="${i}">${esc(c.texte)}</button>`).join('')}</div>`;
+  const tete = `<h2>${ev.icone || '✨'} ${esc(ev.titre)}</h2><p>${esc(ev.texte)}</p>`;
+  if (ev.choix) {
+    zone.innerHTML = tete + `<div class="choix">${ev.choix.map((c, i) =>
+      `<button class="action secondaire" data-choix="${i}"><span class="lib">${esc(c.texte)}</span><span class="effets-choix">${effetHtml(c.effet)}</span></button>`).join('')}</div>`;
+  } else {
+    const parade = ev.parade
+      ? `<p class="parade">${e.evenementPare ? '🛡️ ' + esc(ev.parade.texte) : '💡 Parade : ' + esc(ev.parade.texte)}</p>` : '';
+    zone.innerHTML = tete + `<p class="effets-subis">${effetHtml(ev.effet, e.evenementPare)}</p>${parade}
+      <div class="choix"><button class="action" data-fermer="1">D'accord</button></div>`;
+  }
 }
 $('#evenement').addEventListener('click', (ev) => {
+  if (ev.target.closest('[data-fermer]')) {
+    M.fermerEvenement(e);
+    rendreTout(true);
+    return;
+  }
   const b = ev.target.closest('[data-choix]');
   if (!b) return;
   const res = M.choisirEvenement(e, +b.dataset.choix);
@@ -169,6 +185,21 @@ $('#evenement').addEventListener('click', (ev) => {
   setTimeout(() => { dernierEvenement = undefined; rendreEvenement(); }, 2500);
   rendreTout(true);
 });
+
+// Effets en cours (bonus et malus temporaires), avec compte à rebours.
+const ICONE_RES = Object.fromEntries(Object.entries(RESSOURCES).map(([k, v]) => [k, v.icone]));
+function rendreEffets() {
+  const zone = $('#effets');
+  const actifs = e.bonusTemps.filter((b) => b.fin > e.temps);
+  zone.hidden = !actifs.length;
+  zone.innerHTML = actifs.map((b) => {
+    const reste = Math.max(0, Math.ceil(b.fin - e.temps));
+    const quoi = b.res === 'naissances' ? 'pas de naissance'
+      : `${b.multi > 0 ? '+' : '−'}${Math.round(Math.abs(b.multi) * 100)} % ${b.res === 'tout' ? 'de tout' : ICONE_RES[b.res] || ''}`;
+    const bon = b.res !== 'naissances' && b.multi > 0;
+    return `<span class="effet ${bon ? 'bonus' : 'malus'}">${b.icone || '✨'} ${esc(b.nom || '')} : ${quoi}, encore ${Math.floor(reste / 60)}:${String(reste % 60).padStart(2, '0')}</span>`;
+  }).join('');
+}
 
 // --------------------------------------------------------------- Panneaux
 function conseil(Mx) {
@@ -458,6 +489,7 @@ function rendreTout(force = false) {
   const Mx = M.effets(e);
   $('#nom-epoque').textContent = EPOQUES[e.epoque].nom;
   rendreRessources(Mx);
+  rendreEffets();
   rendreEvenement();
   rendreOnglets(Mx);
   rendrePanneau(Mx, force);

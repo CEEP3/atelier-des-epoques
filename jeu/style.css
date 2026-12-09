@@ -150,3 +150,15 @@ button { font: inherit; color: inherit; }
 .anciens { margin-top: 14px; }
 .anciens summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; padding: 0 4px; color: var(--doux); font-weight: 600; }
 .anciens .nom { flex-wrap: wrap; }
+
+/* Événements : effets affichés avant de choisir, et effets en cours */
+.evenement .choix .action { display: grid; gap: 4px; text-align: left; padding: 10px 12px; min-height: 44px; }
+.evenement .effets-choix, .evenement .effets-subis { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 13px; }
+.evenement .effets-subis { font-size: 15px; font-weight: 700; }
+.evenement .parade { font-size: 13px; color: var(--doux); }
+.bonus { color: #7ee08a; }
+.malus { color: #ff8a7a; }
+.effets { margin: 8px 12px 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.effets .effet { font-size: 13px; padding: 4px 10px; border-radius: 999px; background: var(--carte2); border: 1px solid var(--bord); font-variant-numeric: tabular-nums; }
+.effets .effet.bonus { border-color: #3f7a47; }
+.effets .effet.malus { border-color: #8a3f36; }

@@ -32,6 +32,8 @@ export function etatInitial() {
     bonusTemps: [],
     evenement: null,
     evenementsVus: [],
+    evenementPare: false,
+    pauseNaissances: 0,
     prochainEvenement: 150,
     journal: [],
     graine: 12345,
@@ -162,7 +164,7 @@ function bonusTemporaire(e, res) {
 export function taux(e, M = effets(e)) {
   const prod = {}, conso = {};
   const ajouter = (t, k, v) => { t[k] = (t[k] || 0) + v; };
-  const multiRes = (res) => 1 + (M.multi[res] || 0) + (res === 'feu' ? 0 : M.multiTout) + bonusTemporaire(e, res);
+  const multiRes = (res) => Math.max(0, 1 + (M.multi[res] || 0) + (res === 'feu' ? 0 : M.multiTout) + bonusTemporaire(e, res));
   for (const [id, m] of Object.entries(METIERS)) {
     const n = e.metiers[id];
     if (!n) continue;
@@ -218,7 +220,7 @@ export function ramasser(e, res) {
   if (!(res in CLIC)) return false;
   if (res === 'pierre' && !e.debloque['clic:pierre']) return false;
   const M = effets(e);
-  gagner(e, res, CLIC[res] * M.clic * (1 + bonusTemporaire(e, res)), capacites(e, M));
+  gagner(e, res, CLIC[res] * M.clic * Math.max(0, 1 + bonusTemporaire(e, res)), capacites(e, M));
   return true;
 }
 
@@ -330,21 +332,78 @@ export function envoyerCaravane(e) {
   return true;
 }
 
+// --------------------------------------------------------------- Événements
+const MALUS_PARE = 0.5; // une parade réduit un malus de moitié
+
+// La parade d'un événement joue-t-elle ? (un bâtiment ou un métier qui protège)
+export function paradeActive(e, parade) {
+  if (!parade) return false;
+  if (parade.batiments && parade.batiments.some((id) => e.batiments[id] > 0)) return true;
+  if (parade.metier && e.metiers[parade.metier] > 0) return true;
+  return false;
+}
+
+// Applique l'effet d'un événement. Les malus sont réduits de moitié si la parade joue.
+function appliquerEffet(e, effet, ev, pare) {
+  const r = (v) => (pare && v < 0 ? v * MALUS_PARE : v);
+  const caps = capacites(e);
+  for (const [k, v] of Object.entries(effet.gain || {})) gagner(e, k, r(v), caps);
+  for (const [k, f] of Object.entries(effet.perte || {})) e.res[k] = Math.max(0, e.res[k] * (1 - (pare ? f * MALUS_PARE : f)));
+  if (effet.habitants) e.habitants += effet.habitants;
+  if (effet.bonusTemps) {
+    const b = effet.bonusTemps;
+    const multi = r(b.multi);
+    e.bonusTemps.push({ res: b.res, multi, fin: e.temps + b.secondes, nom: ev.titre, icone: ev.icone || '✨' });
+  }
+  if (effet.pauseNaissances) {
+    const d = pare ? effet.pauseNaissances * MALUS_PARE : effet.pauseNaissances;
+    e.pauseNaissances = Math.max(e.pauseNaissances || 0, e.temps + d);
+    e.bonusTemps.push({ res: 'naissances', multi: 0, fin: e.temps + d, nom: ev.titre, icone: ev.icone || '✨' });
+  }
+}
+
+const ICONES = () => Object.fromEntries(Object.entries(RESSOURCES).map(([k, v]) => [k, v.icone]));
+const minutes = (s) => (s % 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s / 60} min`);
+const pct = (x) => Math.round(Math.abs(x) * 100) + ' %';
+
+// Décrit un effet en morceaux lisibles : [{ texte, bon }]. « pare » : la parade réduit déjà les malus.
+export function decrireEffet(effet, pare = false) {
+  const ic = ICONES();
+  const r = (v) => (pare && v < 0 ? v * MALUS_PARE : v);
+  const out = [];
+  for (const [k, v0] of Object.entries(effet.gain || {})) {
+    const v = Math.sign(r(v0)) * Math.round(Math.abs(r(v0)));
+    out.push({ texte: `${v > 0 ? '+' : '−'}${Math.abs(v)} ${ic[k]}`, bon: v > 0 });
+  }
+  for (const [k, f] of Object.entries(effet.perte || {})) out.push({ texte: `−${pct(pare ? f * MALUS_PARE : f)} du ${ic[k]} en stock`, bon: false });
+  if (effet.habitants) out.push({ texte: `+${effet.habitants} habitant${effet.habitants > 1 ? 's' : ''}`, bon: true });
+  if (effet.bonusTemps) {
+    const b = effet.bonusTemps;
+    const m = r(b.multi);
+    const quoi = b.res === 'tout' ? 'toute la production' : ic[b.res];
+    out.push({ texte: `${m > 0 ? '+' : '−'}${pct(m)} ${b.res === 'tout' ? 'de ' + quoi : quoi} pendant ${minutes(b.secondes)}`, bon: m > 0 });
+  }
+  if (effet.pauseNaissances) out.push({ texte: `aucune naissance pendant ${minutes(pare ? effet.pauseNaissances * MALUS_PARE : effet.pauseNaissances)}`, bon: false });
+  return out;
+}
+
 export function choisirEvenement(e, index) {
   const ev = EVENEMENTS.find((x) => x.id === e.evenement);
-  if (!ev) return null;
+  if (!ev || !ev.choix) return null;
   const choix = ev.choix[index];
   if (!choix) return null;
-  const caps = capacites(e);
-  for (const [k, v] of Object.entries(choix.effet.gain || {})) gagner(e, k, v, caps);
-  if (choix.effet.habitants) e.habitants += choix.effet.habitants;
-  if (choix.effet.bonusTemps) {
-    const b = choix.effet.bonusTemps;
-    e.bonusTemps.push({ res: b.res, multi: b.multi, fin: e.temps + b.secondes });
-  }
+  appliquerEffet(e, choix.effet, ev, false);
   e.evenement = null;
   noter(e, `${ev.titre} : ${choix.resultat}`, 'evenement');
   return choix.resultat;
+}
+
+// Événement subi (sans choix) : son effet est déjà appliqué, le joueur le referme.
+export function fermerEvenement(e) {
+  const ev = EVENEMENTS.find((x) => x.id === e.evenement);
+  if (!ev || ev.choix) return false;
+  e.evenement = null;
+  return true;
 }
 
 // --------------------------------------------------------------- Jalons et époques
@@ -383,7 +442,7 @@ export function grandBond(e) {
 }
 
 // --------------------------------------------------------------- Le temps qui passe
-export function tick(e, dt) {
+export function tick(e, dt, horsLigne = false) {
   const M = effets(e);
   const caps = capacites(e, M);
   const { prod, conso } = taux(e, M);
@@ -395,7 +454,8 @@ export function tick(e, dt) {
   e.feu = Math.min(FEU.max, Math.max(0, e.feu + ((prod.feu || 0) - (conso.feu || 0)) * dt));
 
   // Naissances
-  if (e.habitants < logement(e, M) && e.feu > 0 && e.res.nourriture >= POPULATION.coutNaissance) {
+  const pause = e.pauseNaissances && e.temps < e.pauseNaissances;
+  if (!pause && e.habitants < logement(e, M) && e.feu > 0 && e.res.nourriture >= POPULATION.coutNaissance) {
     e.naissance += dt / POPULATION.naissanceSecondes;
     while (e.naissance >= 1 && e.habitants < logement(e, M) && e.res.nourriture >= POPULATION.coutNaissance) {
       e.naissance -= 1;
@@ -423,13 +483,20 @@ export function tick(e, dt) {
   e.bonusTemps = e.bonusTemps.filter((b) => b.fin > e.temps + dt);
 
   // Événements
-  if (!e.evenement && e.temps + dt >= e.prochainEvenement) {
+  // Pas de nouvel événement pendant l'absence du joueur (gains hors ligne) : il ne subit rien sans le voir.
+  if (!e.evenement && !horsLigne && e.temps + dt >= e.prochainEvenement) {
     const possibles = EVENEMENTS.filter((x) => x.epoque <= e.epoque && !e.evenementsVus.slice(-3).includes(x.id));
     if (possibles.length) {
       const ev = possibles[Math.floor(hasard(e) * possibles.length)];
       e.evenement = ev.id;
       e.evenementsVus.push(ev.id);
       if (e.evenementsVus.length > 10) e.evenementsVus.shift();
+      if (!ev.choix) {
+        const pare = paradeActive(e, ev.parade);
+        appliquerEffet(e, ev.effet, ev, pare);
+        e.evenementPare = pare;
+        noter(e, `${ev.titre} : ${decrireEffet(ev.effet, pare).map((x) => x.texte).join(', ')}${pare ? ' (malus réduit)' : ''}.`, 'evenement');
+      }
     }
     const [a, b] = EVENEMENT_INTERVALLE;
     e.prochainEvenement = e.temps + dt + a + hasard(e) * (b - a);
@@ -452,7 +519,7 @@ export function rattraper(e, secondes) {
   if (s < 5) return null;
   const avant = { ...e.res };
   const habitantsAvant = e.habitants;
-  for (let i = 0; i < s; i++) tick(e, 1);
+  for (let i = 0; i < s; i++) tick(e, 1, true);
   const gains = {};
   for (const k of Object.keys(e.res)) {
     const d = Math.floor(e.res[k] - avant[k]);

@@ -81,7 +81,7 @@ for (let s = 0; s < (ARRET ? ARRET * 60 : HEURES * 3600); s++) {
     }
   }
   if (e.feu < 35 && !e.metiers.gardien) M.alimenterFeu(e);
-  if (e.evenement) M.choisirEvenement(e, 0);
+  if (e.evenement && !M.choisirEvenement(e, 0)) M.fermerEvenement(e);
   if (s % 5 === 0) repartir();
   acheter();
   M.tick(e, 1);

@@ -21,7 +21,9 @@ ligne.
 - **Les jalons** : chaque époque a ses objectifs ; tous réussis, ils ouvrent le **Grand Bond** vers l'époque
   suivante.
 - **Projets** : grands chantiers en 10 tranches (Jardins en terrasses, Grand Phare, Cathédrale) et caravanes.
-- **Événements** de temps en temps, avec un choix à faire.
+- **Événements** de temps en temps : un choix à faire (l'effet de chaque option est affiché avant de choisir), ou un
+  coup du sort subi (bonne récolte, sécheresse, orage, épidémie…), avec sa parade. Les effets en cours restent
+  affichés avec leur compte à rebours. Aucun événement pendant l'absence du joueur.
 - **Hors ligne** : la production continue pendant l'absence (8 heures au maximum).
 
 Palier 1 (cette version) : Préhistoire, Antiquité, Moyen Âge. À venir : Renaissance, Révolution industrielle,

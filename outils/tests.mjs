@@ -128,4 +128,58 @@ test('chaque amélioration garde au moins l\'effet de l\'ancien bâtiment', asyn
   }
 });
 
+test('événements subis : effet immédiat, parade, texte exact', () => {
+  const e = M.etatInitial();
+  e.res.bois = 40;
+  e.prochainEvenement = 0;
+  e.graine = 1;
+  // Force l'orage : seul événement possible
+  e.evenementsVus = ['comete', 'voyageur', 'cueillette'];
+  M.tick(e, 1);
+  assert.equal(e.evenement, 'orage');
+  assert.ok(Math.abs(e.res.bois - 30) < 1, 'un quart du bois perdu');
+  assert.ok(M.fermerEvenement(e));
+  assert.equal(e.evenement, null);
+  // Avec un gardien du feu, la perte est réduite de moitié
+  const f = M.etatInitial();
+  f.res.bois = 40; f.prochainEvenement = 0; f.debloque.gardien = true; f.metiers.gardien = 1; f.habitants = 2;
+  f.evenementsVus = ['comete', 'voyageur', 'cueillette'];
+  M.tick(f, 1);
+  assert.equal(f.evenement, 'orage');
+  assert.ok(f.evenementPare);
+  assert.ok(Math.abs(f.res.bois - 35) < 1.5, 'seulement un huitième perdu');
+  // Descriptions
+  assert.deepEqual(M.decrireEffet({ bonusTemps: { res: 'nourriture', multi: -0.2, secondes: 180 } }).map((x) => x.texte), ['−20 % 🍖 pendant 3 min']);
+  assert.deepEqual(M.decrireEffet({ gain: { nourriture: -15 } }, true).map((x) => x.texte), ['−8 🍖']);
+  assert.equal(M.decrireEffet({ gain: { savoir: 15 } })[0].bon, true);
+});
+
+test('malus temporaire et pause des naissances', () => {
+  const e = M.etatInitial();
+  e.epoque = 2; e.habitants = 1; e.batiments.hutte = 3; e.feu = 100;
+  const vus = new Set();
+  // On fait défiler les événements jusqu'à l'épidémie (le hasard du jeu est reproductible).
+  for (let i = 0; i < 300 && e.evenement !== 'epidemie'; i++) {
+    if (e.evenement && !M.choisirEvenement(e, 0)) M.fermerEvenement(e);
+    e.prochainEvenement = 0;
+    M.tick(e, 1);
+    if (e.evenement) vus.add(e.evenement);
+  }
+  assert.equal(e.evenement, 'epidemie');
+  assert.ok(vus.has('famine') || vus.size > 3);
+  e.res.nourriture = 50; e.feu = 100;
+  const h = e.habitants;
+  for (let i = 0; i < 60; i++) { M.tick(e, 1); e.feu = 100; }
+  assert.equal(e.habitants, h, 'pas de naissance pendant l\'épidémie');
+  for (let i = 0; i < 120; i++) { M.tick(e, 1); e.feu = 100; e.res.nourriture = 50; }
+  assert.ok(e.habitants > h, 'les naissances reprennent ensuite');
+});
+
+test('aucun événement pendant l\'absence', () => {
+  const e = M.etatInitial();
+  e.res.nourriture = 50;
+  M.rattraper(e, 3600);
+  assert.equal(e.evenement, null);
+});
+
 console.log(`\n${n} tests réussis.`);
