@@ -50,19 +50,21 @@ function acheter() {
   if (e.habitants >= loge - 1) {
     for (const id of ['maisonPierre', 'maison', 'hutte']) if (M.estVisible(e, 'batiment', id) && M.construire(e, id)) break;
   }
+  // Améliorer les bâtiments d'époques passées dès que possible
+  for (const id of Object.keys(BATIMENTS)) if (M.ameliorable(e, id)) M.ameliorer(e, id, 1);
   // Stockage si un coût visible dépasse les stocks
   const couts = [
     ...Object.keys(INVENTIONS).filter((id) => M.inventionVisible(e, id)).map((id) => INVENTIONS[id].cout),
-    ...Object.keys(BATIMENTS).filter((id) => M.estVisible(e, 'batiment', id)).map((id) => M.coutBatiment(e, id)),
+    ...Object.keys(BATIMENTS).filter((id) => M.constructible(e, id)).map((id) => M.coutBatiment(e, id)),
     ...Object.keys(CHANTIERS).filter((id) => M.estVisible(e, 'chantier', id)).map((id) => M.coutTranche(id)),
   ];
   const caps = M.capacites(e, Mx);
   const manque = new Set();
   for (const c of couts) for (const [k, v] of Object.entries(c)) if (v > caps[k] * 0.9) manque.add(k);
-  const stockeurs = { bois: ['halle', 'entrepot', 'remise'], pierre: ['halle', 'entrepot', 'remise'], nourriture: ['halle', 'entrepot', 'grenier'], savoir: ['bibliotheque', 'pierreGravee'], bronze: ['halle', 'entrepot'], fer: ['halle'], or: ['halle'] };
+  const stockeurs = { bois: ['halle', 'entrepot', 'remise'], pierre: ['halle', 'entrepot', 'remise'], nourriture: ['halle', 'entrepot', 'grenier'], savoir: ['scriptorium', 'bibliotheque', 'pierreGravee'], bronze: ['halle', 'entrepot'], fer: ['halle'], or: ['halle'] };
   for (const r of manque) for (const id of stockeurs[r] || []) if (M.estVisible(e, 'batiment', id) && M.construire(e, id)) break;
   // Production de nourriture
-  for (const id of ['moulin', 'champ']) if (M.estVisible(e, 'batiment', id) && e.batiments[id] < 4 + e.epoque * 3) M.construire(e, id);
+  for (const id of ['moulin', 'champIrrigue', 'champ']) if (M.estVisible(e, 'batiment', id) && e.batiments[id] < 4 + e.epoque * 3) M.construire(e, id);
   if (M.estVisible(e, 'batiment', 'relais') && e.batiments.relais < 2) M.construire(e, 'relais');
   if (e.epoque >= 1 && M.estVisible(e, 'batiment', 'bibliotheque') && e.batiments.bibliotheque < 3) M.construire(e, 'bibliotheque');
   if (e.batiments.hutte < 6) M.construire(e, 'hutte');

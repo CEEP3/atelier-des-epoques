@@ -64,6 +64,45 @@ export function estVisible(e, categorie, id) {
   return !!e.debloque[categorie === 'res' ? 'res:' + id : id];
 }
 
+// --------------------------------------------------------------- Évolution des bâtiments
+// Le bâtiment qui remplace « id » (celui dont « depuis » le cite), ou null.
+export function successeur(id) {
+  return Object.keys(BATIMENTS).find((k) => BATIMENTS[k].depuis && BATIMENTS[k].depuis[id]) || null;
+}
+// Un bâtiment se construit s'il est débloqué et que son remplaçant ne l'est pas encore.
+export function constructible(e, id) {
+  if (!estVisible(e, 'batiment', id)) return false;
+  const s = successeur(id);
+  return !(s && estVisible(e, 'batiment', s));
+}
+// Un bâtiment déjà construit peut-il être amélioré ?
+export function ameliorable(e, id) {
+  const s = successeur(id);
+  return !!(s && e.batiments[id] > 0 && estVisible(e, 'batiment', s));
+}
+export function coutAmelioration(id, n = 1) {
+  const s = successeur(id);
+  if (!s) return {};
+  return Object.fromEntries(Object.entries(BATIMENTS[s].depuis[id]).map(([k, v]) => [k, v * n]));
+}
+// Combien d'exemplaires les stocks actuels permettent d'améliorer d'un coup.
+export function maxAmeliorable(e, id) {
+  if (!ameliorable(e, id)) return 0;
+  const un = coutAmelioration(id);
+  let n = e.batiments[id];
+  for (const [k, v] of Object.entries(un)) if (v > 0) n = Math.min(n, Math.floor(e.res[k] / v));
+  return Math.max(0, n);
+}
+// Améliore n exemplaires d'un coup, seulement si tout est payable. Renvoie le nombre amélioré.
+export function ameliorer(e, id, n = 1) {
+  if (n < 1 || maxAmeliorable(e, id) < n) return 0;
+  const s = successeur(id);
+  payer(e, coutAmelioration(id, n));
+  e.batiments[id] -= n;
+  e.batiments[s] += n;
+  return n;
+}
+
 export function inventionVisible(e, id) {
   const inv = INVENTIONS[id];
   if (e.inventions[id]) return false;
@@ -231,7 +270,7 @@ export function coutBatimentN(e, id, n) {
 
 // Nombre d'exemplaires que les stocks actuels permettent de bâtir d'un coup.
 export function maxConstructible(e, id, limite = 500) {
-  if (!estVisible(e, 'batiment', id)) return 0;
+  if (!constructible(e, id)) return 0;
   const b = BATIMENTS[id];
   const reste = { ...e.res };
   let n = 0;
@@ -253,7 +292,7 @@ export function construireN(e, id, n) {
 }
 
 export function construire(e, id) {
-  if (!estVisible(e, 'batiment', id)) return false;
+  if (!constructible(e, id)) return false;
   const cout = coutBatiment(e, id);
   if (!peutPayer(e, cout)) return false;
   payer(e, cout);

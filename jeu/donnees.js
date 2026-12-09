@@ -48,19 +48,35 @@ export const METIERS = {
 };
 
 // Bâtiments : le coût est multiplié par « facteur » à chaque exemplaire.
+// « epoque » : époque du bâtiment. « depuis » : bâtiments plus anciens qu'il remplace, avec le coût d'amélioration
+// d'UN exemplaire (fixe, payé surtout avec la ressource de l'époque). Dès que le remplaçant est débloqué, l'ancien
+// bâtiment ne se construit plus ; ceux déjà bâtis continuent de servir et peuvent être améliorés.
 export const BATIMENTS = {
-  hutte: { nom: 'Hutte', icone: '🛖', cout: { bois: 12 }, facteur: 1.45, effet: { logement: 2 }, texte: '+2 places pour la tribu.' },
-  remise: { nom: 'Remise', icone: '🧺', cout: { bois: 28 }, facteur: 1.3, effet: { cap: { bois: 60, pierre: 60 } }, cache: true, texte: '+60 de stock de bois et de pierre.' },
-  grenier: { nom: 'Grenier', icone: '🏚️', cout: { bois: 24, pierre: 10 }, facteur: 1.3, effet: { cap: { nourriture: 80 } }, cache: true, texte: '+80 de stock de nourriture.' },
-  pierreGravee: { nom: 'Pierre gravée', icone: '🗿', cout: { pierre: 22 }, facteur: 1.35, effet: { cap: { savoir: 40 } }, cache: true, texte: '+40 de savoir conservé.' },
-  champ: { nom: 'Champ', icone: '🌱', cout: { bois: 30, nourriture: 20 }, facteur: 1.25, effet: { produit: { nourriture: 0.35 } }, cache: true, texte: '+0,35 nourriture par seconde.' },
-  maison: { nom: 'Maison en briques', icone: '🏠', cout: { bois: 70, pierre: 55 }, facteur: 1.22, effet: { logement: 4 }, cache: true, texte: '+4 places.' },
-  entrepot: { nom: 'Entrepôt', icone: '🏛️', cout: { bois: 70, pierre: 70 }, facteur: 1.3, effet: { cap: { nourriture: 150, bois: 150, pierre: 150, bronze: 60 } }, cache: true, texte: '+150 de stock (+60 de bronze).' },
-  bibliotheque: { nom: 'Bibliothèque', icone: '📚', cout: { pierre: 90, bronze: 12 }, facteur: 1.35, effet: { cap: { savoir: 200 }, multi: { savoir: 0.05 } }, cache: true, texte: '+200 de savoir conservé et +5 % de savoir.' },
-  maisonPierre: { nom: 'Maison de pierre', icone: '🏘️', cout: { pierre: 220, bois: 100, fer: 8 }, facteur: 1.2, effet: { logement: 6 }, cache: true, texte: '+6 places.' },
-  moulin: { nom: 'Moulin', icone: '🌬️', cout: { bois: 220, pierre: 140, fer: 20 }, facteur: 1.28, effet: { produit: { nourriture: 1.6 } }, cache: true, texte: '+1,6 nourriture par seconde.' },
-  halle: { nom: 'Halle', icone: '🏬', cout: { bois: 160, pierre: 160, or: 20 }, facteur: 1.3, effet: { cap: { nourriture: 300, bois: 300, pierre: 300, fer: 120, bronze: 100, or: 200 } }, cache: true, texte: '+300 de stock (+120 de fer, +200 d\'or).' },
-  relais: { nom: 'Relais de caravanes', icone: '🐪', cout: { bois: 120, or: 35 }, facteur: 1.5, effet: { caravanes: 1 }, cache: true, texte: '+1 caravane en route à la fois.' },
+  // Préhistoire
+  hutte: { nom: 'Hutte', icone: '🛖', epoque: 0, cout: { bois: 12 }, facteur: 1.45, effet: { logement: 2 }, texte: '+2 places pour la tribu.' },
+  remise: { nom: 'Remise', icone: '🧺', epoque: 0, cout: { bois: 28 }, facteur: 1.3, effet: { cap: { bois: 60, pierre: 60 } }, cache: true, texte: '+60 de stock de bois et de pierre.' },
+  grenier: { nom: 'Grenier', icone: '🏚️', epoque: 0, cout: { bois: 24, pierre: 10 }, facteur: 1.3, effet: { cap: { nourriture: 80 } }, cache: true, texte: '+80 de stock de nourriture.' },
+  pierreGravee: { nom: 'Pierre gravée', icone: '🗿', epoque: 0, cout: { pierre: 22 }, facteur: 1.35, effet: { cap: { savoir: 40 } }, cache: true, texte: '+40 de savoir conservé.' },
+  champ: { nom: 'Champ', icone: '🌱', epoque: 0, cout: { bois: 30, nourriture: 20 }, facteur: 1.25, effet: { produit: { nourriture: 0.35 } }, cache: true, texte: '+0,35 nourriture par seconde.' },
+  // Antiquité (amélioration avec du bronze)
+  maison: { nom: 'Maison en briques', icone: '🏠', epoque: 1, cout: { bois: 70, pierre: 55 }, facteur: 1.22, effet: { logement: 4 }, cache: true, texte: '+4 places.',
+    depuis: { hutte: { pierre: 30, bronze: 2 } } },
+  entrepot: { nom: 'Entrepôt', icone: '🏛️', epoque: 1, cout: { bois: 70, pierre: 70 }, facteur: 1.3, effet: { cap: { nourriture: 150, bois: 150, pierre: 150, bronze: 60 } }, cache: true, texte: '+150 de stock (+60 de bronze).',
+    depuis: { remise: { pierre: 35, bronze: 4 }, grenier: { pierre: 35, bronze: 4 } } },
+  bibliotheque: { nom: 'Bibliothèque', icone: '📚', epoque: 1, cout: { pierre: 90, bronze: 12 }, facteur: 1.35, effet: { cap: { savoir: 200 }, multi: { savoir: 0.05 } }, cache: true, texte: '+200 de savoir conservé et +5 % de savoir.',
+    depuis: { pierreGravee: { pierre: 45, bronze: 6 } } },
+  champIrrigue: { nom: 'Champ irrigué', icone: '💧', epoque: 1, cout: { bois: 60, pierre: 30, bronze: 10 }, facteur: 1.25, effet: { produit: { nourriture: 0.7 } }, cache: true, texte: '+0,7 nourriture par seconde.',
+    depuis: { champ: { bois: 30, bronze: 4 } } },
+  // Moyen Âge (amélioration avec du fer)
+  maisonPierre: { nom: 'Maison de pierre', icone: '🏘️', epoque: 2, cout: { pierre: 220, bois: 100, fer: 8 }, facteur: 1.2, effet: { logement: 6 }, cache: true, texte: '+6 places.',
+    depuis: { maison: { pierre: 90, fer: 3 } } },
+  moulin: { nom: 'Moulin', icone: '🌬️', epoque: 2, cout: { bois: 220, pierre: 140, fer: 20 }, facteur: 1.28, effet: { produit: { nourriture: 1.6 } }, cache: true, texte: '+1,6 nourriture par seconde.',
+    depuis: { champIrrigue: { bois: 90, fer: 6 } } },
+  halle: { nom: 'Halle', icone: '🏬', epoque: 2, cout: { bois: 160, pierre: 160, or: 20 }, facteur: 1.3, effet: { cap: { nourriture: 300, bois: 300, pierre: 300, fer: 120, bronze: 100, or: 200 } }, cache: true, texte: '+300 de stock (+120 de fer, +200 d\'or).',
+    depuis: { entrepot: { bois: 60, fer: 6 } } },
+  scriptorium: { nom: 'Scriptorium', icone: '✒️', epoque: 2, cout: { pierre: 300, fer: 25, or: 15 }, facteur: 1.35, effet: { cap: { savoir: 400 }, multi: { savoir: 0.08 } }, cache: true, texte: '+400 de savoir conservé et +8 % de savoir.',
+    depuis: { bibliotheque: { pierre: 80, fer: 5 } } },
+  relais: { nom: 'Relais de caravanes', icone: '🐪', epoque: 2, cout: { bois: 120, or: 35 }, facteur: 1.5, effet: { caravanes: 1 }, cache: true, texte: '+1 caravane en route à la fois.' },
 };
 
 // Inventions. « requis » : inventions nécessaires. « epoque » : époque à partir de laquelle on la voit.
@@ -82,7 +98,7 @@ export const INVENTIONS = {
   lampes: { nom: 'Lampes à huile', epoque: 1, cout: { nourriture: 260, bronze: 20 }, effet: { feu: 0.25 }, texte: 'Le feu ne baisse presque plus.' },
   roue: { nom: 'La roue', epoque: 1, requis: ['bronze'], cout: { bois: 400, bronze: 50, savoir: 195 }, effet: { multi: { bois: 0.25, pierre: 0.25 } }, texte: 'Bois et pierre +25 %.' },
   mathematiques: { nom: 'Mathématiques', epoque: 1, requis: ['ecriture'], cout: { savoir: 495 }, effet: { multi: { savoir: 0.3 }, debloque: ['entrepot'] }, texte: 'Savoir +30 %. On peut bâtir des entrepôts.' },
-  irrigation: { nom: 'Irrigation', epoque: 1, requis: ['bronze'], cout: { savoir: 360, bronze: 80 }, effet: { multiMetier: { paysan: 0.5 }, multiBatiment: { champ: 0.5 } }, texte: 'Paysans et champs +50 %.' },
+  irrigation: { nom: 'Irrigation', epoque: 1, requis: ['bronze'], cout: { savoir: 360, bronze: 80 }, effet: { multiMetier: { paysan: 0.5 }, multiBatiment: { champ: 0.5, champIrrigue: 0.5 }, debloque: ['champIrrigue'] }, texte: 'Paysans et champs +50 %. On peut irriguer les champs.' },
   lois: { nom: 'Code de lois', epoque: 1, requis: ['ecriture'], cout: { savoir: 430, bronze: 70 }, effet: { conso: 0.8 }, texte: 'Les habitants mangent 20 % de moins.' },
   architecture: { nom: 'Architecture', epoque: 1, requis: ['briques', 'mathematiques'], cout: { pierre: 495, bronze: 100, savoir: 400 }, effet: { debloque: ['chantiers'] }, texte: 'Les grands chantiers deviennent possibles.' },
   philosophie: { nom: 'Philosophie', epoque: 1, requis: ['mathematiques'], cout: { savoir: 855 }, effet: { debloque: ['bibliotheque'], multi: { savoir: 0.2 } }, texte: 'Savoir +20 %. On peut bâtir des bibliothèques.' },
@@ -93,7 +109,7 @@ export const INVENTIONS = {
   routes: { nom: 'Routes commerciales', epoque: 2, requis: ['monnaie'], cout: { or: 75, nourriture: 500, savoir: 600 }, effet: { debloque: ['caravanes', 'relais'] }, texte: 'On peut envoyer des caravanes.' },
   charrue: { nom: 'Charrue lourde', epoque: 2, requis: ['fer'], cout: { fer: 125, bois: 500 }, effet: { multiMetier: { paysan: 0.5 } }, texte: 'Paysans +50 %.' },
   assolement: { nom: 'Assolement triennal', epoque: 2, requis: ['charrue'], cout: { savoir: 800, fer: 75 }, effet: { multi: { nourriture: 0.4 } }, texte: 'Nourriture +40 %.' },
-  monasteres: { nom: 'Monastères', epoque: 2, requis: ['monnaie'], cout: { pierre: 750, savoir: 750, or: 100 }, effet: { debloque: ['copiste'] }, texte: 'Les moines copistes produisent beaucoup de savoir.' },
+  monasteres: { nom: 'Monastères', epoque: 2, requis: ['monnaie'], cout: { pierre: 750, savoir: 750, or: 100 }, effet: { debloque: ['copiste', 'scriptorium'] }, texte: 'Les moines copistes produisent beaucoup de savoir. On peut bâtir des scriptoriums.' },
   boussole: { nom: 'Boussole', epoque: 2, requis: ['routes'], cout: { fer: 100, savoir: 875, or: 150 }, effet: { caravaneDuree: 0.7, caravaneGain: 0.3 }, texte: 'Caravanes plus rapides et plus rentables.' },
   voutes: { nom: 'Voûtes gothiques', epoque: 2, requis: ['fer', 'monasteres'], cout: { pierre: 1125, fer: 150, or: 200, savoir: 1000 }, effet: { debloque: ['chantier:cathedrale'] }, texte: 'Le chantier de la cathédrale peut commencer.' },
   universites: { nom: 'Universités', epoque: 2, requis: ['monasteres'], cout: { savoir: 1625, or: 300 }, effet: { multi: { savoir: 0.5 } }, texte: 'Savoir +50 %.' },

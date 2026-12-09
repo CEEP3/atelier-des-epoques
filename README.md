@@ -13,7 +13,10 @@ ligne.
 - **La tribu** : chaque habitant reçoit un métier (cueilleur, bûcheron, tailleur, gardien du feu, ancien…) et
   produit tout seul.
 - **Bâtir** : huttes et maisons pour loger la tribu, remises, greniers et entrepôts pour stocker, champs et
-  moulins pour nourrir. Chaque exemplaire coûte un peu plus cher.
+  moulins pour nourrir. Chaque exemplaire coûte un peu plus cher. On peut bâtir par lots (×5, ×10, Max).
+  Quand un bâtiment plus moderne est débloqué (la maison en briques après la hutte, l'entrepôt après la remise et
+  le grenier…), l'ancien ne se construit plus : ceux déjà bâtis continuent de servir et s'**améliorent** contre un
+  peu de la ressource de l'époque (bronze, puis fer).
 - **Inventer** : un arbre d'inventions qui débloque métiers, bâtiments et bonus.
 - **Les jalons** : chaque époque a ses objectifs ; tous réussis, ils ouvrent le **Grand Bond** vers l'époque
   suivante.

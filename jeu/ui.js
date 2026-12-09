@@ -231,8 +231,9 @@ const CLE_LOT = 'atelier-des-epoques:lot';
 let lot = 1;
 try { const v = localStorage.getItem(CLE_LOT); if (['1', '5', '10', 'max'].includes(v)) lot = v === 'max' ? 'max' : +v; } catch { /* rien */ }
 
+let ameliorerOuvert = true;
 function panneauBatir(Mx) {
-  const cartes = Object.entries(BATIMENTS).filter(([id]) => M.estVisible(e, 'batiment', id)).map(([id, b]) => {
+  const cartes = Object.entries(BATIMENTS).filter(([id]) => M.constructible(e, id)).map(([id, b]) => {
     const max = M.maxConstructible(e, id);
     const n = lot === 'max' ? Math.max(1, max) : lot;
     const cout = M.coutBatimentN(e, id, n);
@@ -241,10 +242,26 @@ function panneauBatir(Mx) {
       <button class="action" data-action="construire" data-id="${id}" data-n="${n}" ${ok ? '' : 'disabled'}>Bâtir${n > 1 ? ' ×' + n : ''}</button>
       <div class="texte">${esc(b.texte)}</div><div class="cout">${coutHtml(cout, Mx)}</div>${avertissementStock(M.coutBatiment(e, id), Mx)}</div>`;
   });
+  // Bâtiments d'époques passées, remplacés par un équivalent plus moderne : on peut les améliorer.
+  const anciens = Object.keys(BATIMENTS).filter((id) => M.ameliorable(e, id));
+  const ameliorations = anciens.map((id) => {
+    const b = BATIMENTS[id];
+    const s = BATIMENTS[M.successeur(id)];
+    const max = M.maxAmeliorable(e, id);
+    const n = lot === 'max' ? Math.max(1, max) : Math.min(lot, e.batiments[id]);
+    const ok = max >= n;
+    return `<div class="carte${ok ? ' dispo' : ''}"><div class="nom">${b.icone} ${b.nom}<span class="nb">×${e.batiments[id]}</span> → ${s.icone} ${s.nom}</div>
+      <button class="action" data-action="ameliorer" data-id="${id}" data-n="${n}" ${ok ? '' : 'disabled'}>Améliorer${n > 1 ? ' ×' + n : ''}</button>
+      <div class="texte">Chaque ${b.nom.toLowerCase()} devient : ${s.nom.toLowerCase()} (${esc(s.texte.replace(/\.$/, ''))}). Les anciens continuent de servir en attendant.</div>
+      <div class="cout">${coutHtml(M.coutAmelioration(id, n), Mx)}</div></div>`;
+  });
+  const total = anciens.reduce((a, id) => a + e.batiments[id], 0);
   const choix = [[1, '×1'], [5, '×5'], [10, '×10'], ['max', 'Max']].map(([v, t]) =>
     `<button data-action="lot" data-lot="${v}" aria-pressed="${lot === v}">${t}</button>`).join('');
-  return `<div class="lot" role="group" aria-label="Quantité à bâtir d'un coup"><span>Bâtir par</span>${choix}</div>
-    <div class="cartes">${cartes.join('')}</div>`;
+  return `<div class="lot" role="group" aria-label="Quantité à bâtir ou améliorer d'un coup"><span>Bâtir par</span>${choix}</div>
+    <div class="cartes">${cartes.join('')}</div>
+    ${anciens.length ? `<details class="anciens" ${ameliorerOuvert ? 'open' : ''}><summary data-action="replier">À améliorer (${total} bâtiment${total > 1 ? 's' : ''} d'époques passées)</summary>
+      <div class="cartes">${ameliorations.join('')}</div></details>` : ''}`;
 }
 
 function panneauInventer(Mx) {
@@ -378,6 +395,13 @@ $('#panneau').addEventListener('click', (ev) => {
       lot = b.dataset.lot === 'max' ? 'max' : +b.dataset.lot;
       try { localStorage.setItem(CLE_LOT, String(lot)); } catch { /* rien */ }
       ok = true;
+      break;
+    }
+    case 'replier': ev.preventDefault(); ameliorerOuvert = !ameliorerOuvert; ok = true; break;
+    case 'ameliorer': {
+      const n = +b.dataset.n || 1;
+      ok = M.ameliorer(e, id, n) > 0;
+      if (ok) { Son.achat(); flottant(b, n > 1 ? `↑${n}` : '↑'); }
       break;
     }
     case 'construire': {

@@ -145,3 +145,8 @@ button { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .flottant, .bond .action { animation: none; }
 }
+
+/* Bâtiments d'époques passées, à améliorer */
+.anciens { margin-top: 14px; }
+.anciens summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; padding: 0 4px; color: var(--doux); font-weight: 600; }
+.anciens .nom { flex-wrap: wrap; }
