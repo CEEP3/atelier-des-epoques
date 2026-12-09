@@ -1,11 +1,12 @@
-// Données de jeu de L'Atelier des époques (palier 1 : Préhistoire, Antiquité, Moyen Âge).
+// Données de jeu de L'Atelier des époques (Préhistoire, Antiquité, Moyen Âge, Renaissance).
 // Tout l'équilibrage se règle ici, sans toucher au moteur. Les nombres sont par seconde.
 
 export const EPOQUES = [
   { id: 0, nom: 'Préhistoire', resume: 'Un feu dans la nuit, quelques silhouettes autour. Tout commence ici.' },
   { id: 1, nom: 'Antiquité', resume: 'L\'écriture, le bronze et les premiers grands chantiers.' },
   { id: 2, nom: 'Moyen Âge', resume: 'Le fer, les moulins, les caravanes et les cathédrales.' },
-  { id: 3, nom: 'Renaissance', resume: 'Bientôt…', bientot: true },
+  { id: 3, nom: 'Renaissance', resume: 'L\'imprimerie, les artistes, les mécènes et les navires vers des terres lointaines.' },
+  { id: 4, nom: 'Révolution industrielle', resume: 'Bientôt…', bientot: true },
 ];
 
 export const RESSOURCES = {
@@ -16,6 +17,7 @@ export const RESSOURCES = {
   bronze: { nom: 'Bronze', icone: '🔶', cap: 60, cache: true },
   fer: { nom: 'Fer', icone: '⚙️', cap: 60, cache: true },
   or: { nom: 'Or', icone: '🪙', cap: 150, cache: true },
+  oeuvres: { nom: 'Œuvres d\'art', icone: '🎨', cap: 60, cache: true },
 };
 
 // Population
@@ -45,6 +47,9 @@ export const METIERS = {
   mineur: { nom: 'Mineur', icone: '⚒️', produit: { fer: 0.14 }, consomme: { nourriture: 0.1 }, cache: true, texte: 'Extrait le fer. Mange un peu plus.' },
   marchand: { nom: 'Marchand', icone: '🧺', produit: { or: 0.08 }, cache: true, texte: 'Commerce sur le marché.' },
   copiste: { nom: 'Moine copiste', icone: '📖', produit: { savoir: 0.8 }, cache: true, texte: 'Recopie les livres anciens.' },
+  artiste: { nom: 'Artiste', icone: '🎨', produit: { oeuvres: 0.1 }, consomme: { or: 0.05 }, cache: true, texte: 'Peint et sculpte, payé en or.' },
+  imprimeur: { nom: 'Imprimeur', icone: '🖨️', produit: { savoir: 1.6 }, consomme: { bois: 0.1 }, cache: true, texte: 'Imprime des livres, sur du papier.' },
+  navigateur: { nom: 'Navigateur', icone: '🧭', produit: { or: 0.16 }, consomme: { nourriture: 0.1 }, cache: true, texte: 'Commerce par la mer.' },
 };
 
 // Bâtiments : le coût est multiplié par « facteur » à chaque exemplaire.
@@ -77,6 +82,17 @@ export const BATIMENTS = {
   scriptorium: { nom: 'Scriptorium', icone: '✒️', epoque: 2, cout: { pierre: 300, fer: 25, or: 15 }, facteur: 1.35, effet: { cap: { savoir: 400 }, multi: { savoir: 0.08 } }, cache: true, texte: '+400 de savoir conservé et +8 % de savoir.',
     depuis: { bibliotheque: { pierre: 80, fer: 5 } } },
   relais: { nom: 'Relais de caravanes', icone: '🐪', epoque: 2, cout: { bois: 120, or: 35 }, facteur: 1.5, effet: { caravanes: 1 }, cache: true, texte: '+1 caravane en route à la fois.' },
+  // Renaissance (amélioration avec des œuvres d'art)
+  maisonBourgeoise: { nom: 'Maison bourgeoise', icone: '🏡', epoque: 3, cout: { pierre: 700, bois: 350, oeuvres: 12 }, facteur: 1.2, effet: { logement: 9 }, cache: true, texte: '+9 places.',
+    depuis: { maisonPierre: { pierre: 220, oeuvres: 4 } } },
+  comptoir: { nom: 'Comptoir', icone: '🏦', epoque: 3, cout: { bois: 500, pierre: 500, or: 120 }, facteur: 1.3, effet: { cap: { nourriture: 700, bois: 700, pierre: 700, fer: 300, bronze: 200, or: 500, oeuvres: 150 } }, cache: true, texte: '+700 de stock (+500 d\'or, +150 d\'œuvres).',
+    depuis: { halle: { bois: 200, oeuvres: 6 } } },
+  imprimerie: { nom: 'Imprimerie', icone: '🖨️', epoque: 3, cout: { pierre: 800, fer: 80, or: 80 }, facteur: 1.35, effet: { cap: { savoir: 1000 }, multi: { savoir: 0.12 } }, cache: true, texte: '+1 000 de savoir conservé et +12 % de savoir.',
+    depuis: { scriptorium: { pierre: 200, oeuvres: 6 } } },
+  domaine: { nom: 'Domaine agricole', icone: '🌽', epoque: 3, cout: { bois: 600, pierre: 300, or: 60 }, facteur: 1.28, effet: { produit: { nourriture: 3.4 } }, cache: true, texte: '+3,4 nourriture par seconde.',
+    depuis: { moulin: { bois: 250, oeuvres: 5 } } },
+  port: { nom: 'Port', icone: '⚓', epoque: 3, cout: { bois: 900, pierre: 400, or: 150 }, facteur: 1.5, effet: { caravanes: 1, cap: { or: 200 } }, cache: true, texte: '+1 navire en mer à la fois et +200 d\'or conservé.',
+    depuis: { relais: { bois: 300, oeuvres: 8 } } },
 };
 
 // Inventions. « requis » : inventions nécessaires. « epoque » : époque à partir de laquelle on la voit.
@@ -113,6 +129,16 @@ export const INVENTIONS = {
   boussole: { nom: 'Boussole', epoque: 2, requis: ['routes'], cout: { fer: 100, savoir: 875, or: 150 }, effet: { caravaneDuree: 0.7, caravaneGain: 0.3 }, texte: 'Caravanes plus rapides et plus rentables.' },
   voutes: { nom: 'Voûtes gothiques', epoque: 2, requis: ['fer', 'monasteres'], cout: { pierre: 1125, fer: 150, or: 200, savoir: 1000 }, effet: { debloque: ['chantier:cathedrale'] }, texte: 'Le chantier de la cathédrale peut commencer.' },
   universites: { nom: 'Universités', epoque: 2, requis: ['monasteres'], cout: { savoir: 1625, or: 300 }, effet: { multi: { savoir: 0.5 } }, texte: 'Savoir +50 %.' },
+  // Renaissance
+  perspective: { nom: 'La perspective', epoque: 3, cout: { savoir: 3300, or: 450 }, effet: { debloque: ['artiste', 'res:oeuvres'] }, texte: 'Les artistes créent des œuvres d\'art.' },
+  imprimerieInv: { nom: 'L\'imprimerie', epoque: 3, cout: { savoir: 3900, fer: 300, bois: 1800 }, effet: { debloque: ['imprimeur', 'imprimerie'] }, texte: 'Les imprimeurs produisent beaucoup de savoir. On peut bâtir des imprimeries.' },
+  banque: { nom: 'La banque', epoque: 3, cout: { or: 900, savoir: 3600 }, effet: { debloque: ['comptoir', 'maisonBourgeoise'], multi: { or: 0.3 } }, texte: 'Or +30 %. Les marchands enrichis bâtissent comptoirs et maisons bourgeoises.' },
+  mecenat: { nom: 'Le mécénat', epoque: 3, requis: ['perspective'], cout: { or: 750, oeuvres: 75 }, effet: { debloque: ['mecenat'] }, texte: 'On peut commander des œuvres à des artistes, contre de beaux bonus.' },
+  caravelle: { nom: 'La caravelle', epoque: 3, requis: ['banque'], cout: { bois: 3750, fer: 375, savoir: 3750 }, effet: { debloque: ['navigateur', 'expeditions', 'port'] }, texte: 'Les caravanes deviennent des navires : expéditions sur la côte ou au grand large.' },
+  nouvellesCultures: { nom: 'Nouvelles cultures', epoque: 3, requis: ['caravelle'], cout: { nourriture: 4500, or: 600 }, effet: { debloque: ['domaine'], multi: { nourriture: 0.3 } }, texte: 'Nourriture +30 %. On peut bâtir des domaines agricoles.' },
+  humanisme: { nom: 'L\'humanisme', epoque: 3, requis: ['imprimerieInv'], cout: { savoir: 6750, oeuvres: 120 }, effet: { multi: { savoir: 0.4 } }, texte: 'Savoir +40 %.' },
+  anatomie: { nom: 'L\'anatomie', epoque: 3, requis: ['perspective'], cout: { savoir: 5250, oeuvres: 90 }, effet: { conso: 0.85 }, texte: 'On soigne mieux : les habitants mangent 15 % de moins.' },
+  lunette: { nom: 'La lunette astronomique', epoque: 3, requis: ['humanisme', 'caravelle'], cout: { savoir: 9000, fer: 600, or: 750 }, effet: { multi: { savoir: 0.3 }, debloque: ['chantier:coupole'] }, texte: 'Savoir +30 %. Le chantier de la Grande Coupole peut commencer.' },
 };
 
 // Grands chantiers : payés en 10 tranches, ils donnent un bonus permanent une fois achevés.
@@ -120,6 +146,7 @@ export const CHANTIERS = {
   jardins: { nom: 'Les Jardins en terrasses', epoque: 1, cout: { pierre: 720, bois: 720, nourriture: 720 }, effet: { multi: { nourriture: 0.3 } }, texte: 'Nourriture +30 %.' },
   phare: { nom: 'Le Grand Phare', epoque: 1, cout: { pierre: 960, bronze: 140, savoir: 285 }, effet: { multi: { savoir: 0.25 }, cap: { savoir: 200 } }, texte: 'Savoir +25 % et +200 de savoir conservé.' },
   cathedrale: { nom: 'La Cathédrale', epoque: 2, cache: true, cout: { pierre: 1920, fer: 160, or: 240 }, effet: { multiTout: 0.15 }, texte: 'Toute la production +15 %.' },
+  coupole: { nom: 'La Grande Coupole', epoque: 3, cache: true, cout: { pierre: 6000, oeuvres: 400, or: 1500 }, effet: { multiTout: 0.2 }, texte: 'Toute la production +20 %.' },
 };
 export const TRANCHES = 10;
 
@@ -128,9 +155,25 @@ export const CARAVANE = {
   cout: { nourriture: 60, bois: 40 }, duree: 90, orMin: 14, orMax: 26, chanceEpices: 0.3, epicesSavoir: 45,
 };
 
+// Expéditions maritimes (Renaissance, après la caravelle) : elles remplacent les caravanes.
+export const EXPEDITIONS = {
+  cout: { nourriture: 250, bois: 200 },
+  routes: {
+    cotiere: { nom: 'Route côtière', duree: 120, orMin: 45, orMax: 70, texte: 'Sûre : le navire revient toujours.' },
+    large: { nom: 'Grand large', duree: 200, orMin: 130, orMax: 200, savoir: 200, oeuvres: 25, risque: 0.3, texte: 'Risquée : 3 chances sur 10 de perdre le navire, mais un butin bien plus riche.' },
+  },
+};
+
+// Mécénat (Renaissance) : commander une œuvre, une à la fois, contre un bonus temporaire.
+export const MECENAT = {
+  portrait: { nom: 'Un portrait', icone: '🖼️', cout: { or: 150, oeuvres: 20 }, bonus: { res: 'savoir', multi: 0.4, secondes: 240 }, texte: 'Les savants viennent admirer le portrait du mécène.' },
+  fresque: { nom: 'Une fresque', icone: '🎨', cout: { or: 250, oeuvres: 35 }, bonus: { res: 'tout', multi: 0.2, secondes: 180 }, texte: 'Toute la ville est fière de sa fresque.' },
+  statue: { nom: 'Une statue', icone: '🗽', cout: { or: 200, pierre: 500, oeuvres: 30 }, bonus: { res: 'or', multi: 0.6, secondes: 240 }, texte: 'Les voyageurs affluent pour voir la statue.' },
+};
+
 // Jalons : tous ceux d'une époque débloquent le Grand Bond.
 // Types : habitants, batiment, metier, invention, stock (quantité à un instant), cumul (total produit),
-// chantier, caravanes (nombre revenues).
+// chantier, caravanes (nombre revenues), expeditions (navires revenus).
 export const JALONS = [
   { epoque: 0, nom: 'Une petite tribu', type: 'habitants', n: 6 },
   { epoque: 0, nom: 'Le feu ne s\'éteint jamais', type: 'metier', id: 'gardien', n: 1 },
@@ -154,6 +197,14 @@ export const JALONS = [
   { epoque: 2, nom: 'Le pain de tous', type: 'batiment', id: 'moulin', n: 3 },
   { epoque: 2, nom: 'Vers le ciel', type: 'chantier', id: 'cathedrale' },
   { epoque: 2, nom: 'Le savoir partagé', type: 'invention', id: 'universites' },
+
+  { epoque: 3, nom: 'Une grande ville', type: 'habitants', n: 130 },
+  { epoque: 3, nom: 'Les livres pour tous', type: 'invention', id: 'imprimerieInv' },
+  { epoque: 3, nom: 'Un âge d\'or des arts', type: 'cumul', res: 'oeuvres', n: 1200 },
+  { epoque: 3, nom: 'Des presses partout', type: 'batiment', id: 'imprimerie', n: 4 },
+  { epoque: 3, nom: 'Vers des terres lointaines', type: 'expeditions', n: 12 },
+  { epoque: 3, nom: 'La Grande Coupole', type: 'chantier', id: 'coupole' },
+  { epoque: 3, nom: 'Regarder le ciel', type: 'invention', id: 'lunette' },
 ];
 
 // Événements : de temps en temps, un choix à faire, ou un coup du sort (bonus ou malus) à encaisser.
@@ -240,6 +291,34 @@ export const EVENEMENTS = [
     id: 'filon', icone: '⛏️', epoque: 2, titre: 'Un filon de fer découvert',
     texte: 'En creusant un puits, des paysans tombent sur une veine de minerai.',
     effet: { gain: { fer: 40 } },
+  },
+  // Renaissance
+  {
+    id: 'peintre', icone: '🧑‍🎨', epoque: 3, titre: 'Un jeune peintre frappe à la porte',
+    texte: 'Il a du talent et cherche un atelier où travailler.',
+    choix: [
+      { texte: 'Lui offrir un atelier', effet: { gain: { or: -80, oeuvres: 40 } }, resultat: '−80 or, +40 œuvres : ses tableaux font sensation.' },
+      { texte: 'Lui confier des apprentis', effet: { bonusTemps: { res: 'oeuvres', multi: 0.5, secondes: 240 } }, resultat: 'Œuvres +50 % pendant 4 minutes.' },
+    ],
+  },
+  {
+    id: 'plantes', icone: '🌽', epoque: 3, titre: 'Des plantes venues d\'ailleurs',
+    texte: 'Des marins rapportent des graines inconnues : maïs, pomme de terre, tomate…',
+    choix: [
+      { texte: 'Les planter', effet: { bonusTemps: { res: 'nourriture', multi: 0.5, secondes: 240 } }, resultat: 'Nourriture +50 % pendant 4 minutes.' },
+      { texte: 'Les étudier', effet: { gain: { savoir: 400 } }, resultat: '+400 savoir.' },
+    ],
+  },
+  {
+    id: 'incendie', icone: '🔥', epoque: 3, titre: 'Un incendie dans le quartier des ateliers',
+    texte: 'Le feu prend dans une rue d\'artistes : toiles et statues partent en fumée.',
+    effet: { perte: { oeuvres: 0.3 } },
+    parade: { batiments: ['comptoir'], texte: 'Une partie des œuvres était à l\'abri dans un comptoir : perte réduite de moitié.' },
+  },
+  {
+    id: 'heritage', icone: '💰', epoque: 3, titre: 'Un riche marchand lègue sa fortune',
+    texte: 'Sans enfant, il laisse tout à la ville qui l\'a vu réussir.',
+    effet: { gain: { or: 200 } },
   },
 ];
 export const EVENEMENT_INTERVALLE = [240, 420]; // secondes entre deux événements

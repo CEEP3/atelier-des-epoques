@@ -22,6 +22,7 @@ const POIDS = [
   { bucheron: 3, tailleur: 2, ancien: 3 },
   { bucheron: 3, tailleur: 3, scribe: 3, fondeur: 2, ancien: 1 },
   { bucheron: 3, tailleur: 3, scribe: 2, fondeur: 1, mineur: 2, marchand: 2, copiste: 3 },
+  { bucheron: 3, tailleur: 3, mineur: 2, marchand: 3, copiste: 1, artiste: 3, imprimeur: 3, navigateur: 2 },
 ];
 
 function repartir() {
@@ -48,7 +49,7 @@ function acheter() {
   // Logement
   const loge = M.logement(e, Mx);
   if (e.habitants >= loge - 1) {
-    for (const id of ['maisonPierre', 'maison', 'hutte']) if (M.estVisible(e, 'batiment', id) && M.construire(e, id)) break;
+    for (const id of ['maisonBourgeoise', 'maisonPierre', 'maison', 'hutte']) if (M.estVisible(e, 'batiment', id) && M.construire(e, id)) break;
   }
   // Améliorer les bâtiments d'époques passées dès que possible
   for (const id of Object.keys(BATIMENTS)) if (M.ameliorable(e, id)) M.ameliorer(e, id, 1);
@@ -61,16 +62,19 @@ function acheter() {
   const caps = M.capacites(e, Mx);
   const manque = new Set();
   for (const c of couts) for (const [k, v] of Object.entries(c)) if (v > caps[k] * 0.9) manque.add(k);
-  const stockeurs = { bois: ['halle', 'entrepot', 'remise'], pierre: ['halle', 'entrepot', 'remise'], nourriture: ['halle', 'entrepot', 'grenier'], savoir: ['scriptorium', 'bibliotheque', 'pierreGravee'], bronze: ['halle', 'entrepot'], fer: ['halle'], or: ['halle'] };
+  const stockeurs = { bois: ['comptoir', 'halle', 'entrepot', 'remise'], pierre: ['comptoir', 'halle', 'entrepot', 'remise'], nourriture: ['comptoir', 'halle', 'entrepot', 'grenier'], savoir: ['imprimerie', 'scriptorium', 'bibliotheque', 'pierreGravee'], bronze: ['comptoir', 'halle', 'entrepot'], fer: ['comptoir', 'halle'], or: ['comptoir', 'port', 'halle'], oeuvres: ['comptoir'] };
   for (const r of manque) for (const id of stockeurs[r] || []) if (M.estVisible(e, 'batiment', id) && M.construire(e, id)) break;
   // Production de nourriture
-  for (const id of ['moulin', 'champIrrigue', 'champ']) if (M.estVisible(e, 'batiment', id) && e.batiments[id] < 4 + e.epoque * 3) M.construire(e, id);
+  for (const id of ['domaine', 'moulin', 'champIrrigue', 'champ']) if (M.estVisible(e, 'batiment', id) && e.batiments[id] < 4 + e.epoque * 3) M.construire(e, id);
   if (M.estVisible(e, 'batiment', 'relais') && e.batiments.relais < 2) M.construire(e, 'relais');
+  if (M.constructible(e, 'port') && e.batiments.port < 3) M.construire(e, 'port');
+  if (M.constructible(e, 'imprimerie') && e.batiments.imprimerie < 4) M.construire(e, 'imprimerie');
   if (e.epoque >= 1 && M.estVisible(e, 'batiment', 'bibliotheque') && e.batiments.bibliotheque < 3) M.construire(e, 'bibliotheque');
   if (e.batiments.hutte < 6) M.construire(e, 'hutte');
   if (e.batiments.maison < 5 && M.estVisible(e, 'batiment', 'maison')) M.construire(e, 'maison');
   if (e.batiments.moulin < 3 && M.estVisible(e, 'batiment', 'moulin')) M.construire(e, 'moulin');
-  M.envoyerCaravane(e);
+  M.envoyerCaravane(e, 'cotiere');
+  for (const id of ['fresque', 'portrait', 'statue']) if (M.commanderOeuvre(e, id)) break;
 }
 
 for (let s = 0; s < (ARRET ? ARRET * 60 : HEURES * 3600); s++) {

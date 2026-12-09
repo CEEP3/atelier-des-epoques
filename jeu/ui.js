@@ -1,6 +1,6 @@
 // Interface de L'Atelier des époques.
 import * as M from './moteur.js';
-import { EPOQUES, RESSOURCES, METIERS, BATIMENTS, INVENTIONS, CHANTIERS, TRANCHES, CARAVANE, FEU, CLIC, EVENEMENTS } from './donnees.js';
+import { EPOQUES, RESSOURCES, METIERS, BATIMENTS, INVENTIONS, CHANTIERS, TRANCHES, CARAVANE, EXPEDITIONS, MECENAT, FEU, CLIC, EVENEMENTS } from './donnees.js';
 import * as Panorama from './panorama.js';
 import * as Son from './son.js';
 import { FICHES } from './histoire.js';
@@ -378,16 +378,38 @@ function panneauProjets(Mx) {
         ${fini ? '' : `<div class="cout">${coutHtml(cout, Mx)}</div>${avertissementStock(cout, Mx)}`}</div>`;
     }).join('') + '</div>';
   }
+  if (e.debloque.mecenat) {
+    const occupe = M.commandeEnCours(e);
+    html += `<h2>Mécénat${occupe ? ` · œuvre en cours, encore ${duree(Math.max(0, e.commandeFin - e.temps))}` : ''}</h2><div class="cartes">` +
+      Object.entries(MECENAT).map(([id, c]) => {
+        const ok = !occupe && M.peutPayer(e, c.cout);
+        return `<div class="carte${ok ? ' dispo' : ''}"><div class="nom">${c.icone} Commander ${c.nom.toLowerCase()}</div>
+        <button class="action" data-action="oeuvre" data-id="${id}" ${ok ? '' : 'disabled'}>Commander</button>
+        <div class="texte">${esc(c.texte)} <span class="bonus">${esc(M.decrireEffet({ bonusTemps: c.bonus }).map((x) => x.texte).join(', '))}</span>. Une œuvre à la fois.</div>
+        <div class="cout">${coutHtml(c.cout, Mx)}</div></div>`;
+      }).join('') + '</div>';
+  }
   if (e.debloque.caravanes) {
     const places = M.placesCaravanes(e);
-    const ok = e.caravanes.length < places && M.peutPayer(e, CARAVANE.cout);
-    html += `<h2>Caravanes (${e.caravanes.length}/${places} en route)</h2><div class="cartes">
-      <div class="carte${ok ? ' dispo' : ''}"><div class="nom">🐪 Envoyer une caravane</div>
-      <button class="action" data-action="caravane" ${ok ? '' : 'disabled'}>Envoyer</button>
+    const cout = M.coutCaravaneActuel(e);
+    const libre = e.caravanes.length < places && M.peutPayer(e, cout);
+    const enRoute = e.caravanes.map((c, i) => `<div class="carte"><div class="nom">${c.route ? '⛵ Navire' : '🐪 Caravane'} ${i + 1}${c.route ? ' · ' + esc(EXPEDITIONS.routes[c.route].nom.toLowerCase()) : ''}</div><span class="texte" data-retour="${i}"></span><div class="progression"><i data-caravane="${i}"></i></div></div>`).join('');
+    if (e.debloque.expeditions) {
+      html += `<h2>Expéditions (${e.caravanes.length}/${places} navires en mer)</h2><div class="cartes">` +
+        Object.entries(EXPEDITIONS.routes).map(([id, r]) => {
+          const gain = `${Math.round(r.orMin * (1 + Mx.caravaneGain))} à ${Math.round(r.orMax * (1 + Mx.caravaneGain))} or${r.savoir ? `, ${r.savoir} savoir, ${r.oeuvres} œuvres` : ''}`;
+          return `<div class="carte${libre ? ' dispo' : ''}"><div class="nom">⛵ ${r.nom}</div>
+          <button class="action" data-action="caravane" data-route="${id}" ${libre ? '' : 'disabled'}>Envoyer</button>
+          <div class="texte">${esc(r.texte)} Retour en ${duree(r.duree * Mx.caravaneDuree)} avec <span class="bonus">${gain}</span>${r.risque ? ` <span class="malus">(${Math.round(r.risque * 100)} % de risque de naufrage)</span>` : ''}. Revenus : ${e.expeditionsRevenues || 0}.</div>
+          <div class="cout">${coutHtml(cout, Mx)}</div></div>`;
+        }).join('') + enRoute + '</div>';
+    } else {
+      html += `<h2>Caravanes (${e.caravanes.length}/${places} en route)</h2><div class="cartes">
+      <div class="carte${libre ? ' dispo' : ''}"><div class="nom">🐪 Envoyer une caravane</div>
+      <button class="action" data-action="caravane" ${libre ? '' : 'disabled'}>Envoyer</button>
       <div class="texte">Elle revient en ${duree(CARAVANE.duree * Mx.caravaneDuree)} avec ${Math.round(CARAVANE.orMin * (1 + Mx.caravaneGain))} à ${Math.round(CARAVANE.orMax * (1 + Mx.caravaneGain))} or, parfois avec des récits lointains (+${CARAVANE.epicesSavoir} savoir). Revenues : ${e.caravanesRevenues}.</div>
-      <div class="cout">${coutHtml(CARAVANE.cout, Mx)}</div></div>
-      ${e.caravanes.map((c, i) => `<div class="carte"><div class="nom">Caravane ${i + 1}</div><span class="texte" data-retour="${i}"></span><div class="progression"><i data-caravane="${i}"></i></div></div>`).join('')}
-    </div>`;
+      <div class="cout">${coutHtml(CARAVANE.cout, Mx)}</div></div>${enRoute}</div>`;
+    }
   }
   return html || '<p class="vide">Aucun projet pour l\'instant.</p>';
 }
@@ -407,7 +429,7 @@ function panneauJalons() {
   if (M.epoqueTerminee(e) && suivante && !suivante.bientot) {
     bas = `<div class="bond"><button class="action" data-action="bond">🚀 Grand Bond vers : ${suivante.nom}</button></div>`;
   } else if (M.epoqueTerminee(e) && suivante?.bientot) {
-    bas = `<div class="prochaine">🎉 Bravo, vous avez bouclé le Moyen Âge ! La <b>Renaissance</b> arrive dans la prochaine mise à jour du jeu. Votre partie est sauvegardée : vous la reprendrez là où vous en êtes.</div>`;
+    bas = `<div class="prochaine">🎉 Bravo, vous avez bouclé l'époque « ${esc(ep.nom)} » ! La <b>${esc(suivante.nom)}</b> arrive dans une prochaine mise à jour du jeu. Votre partie est sauvegardée : vous la reprendrez là où vous en êtes.</div>`;
   } else if (suivante) {
     bas = `<div class="prochaine">Prochaine époque : <b>${suivante.nom}</b>. ${esc(suivante.resume)}</div>`;
   }
@@ -515,7 +537,8 @@ $('#panneau').addEventListener('click', (ev) => {
     }
     case 'inventer': ok = M.inventer(e, id); if (ok) Son.invention(); break;
     case 'contribuer': ok = M.contribuer(e, id); if (ok) Son.achat(); break;
-    case 'caravane': ok = M.envoyerCaravane(e); if (ok) Son.achat(); break;
+    case 'caravane': ok = M.envoyerCaravane(e, b.dataset.route); if (ok) Son.achat(); break;
+    case 'oeuvre': ok = M.commanderOeuvre(e, id); if (ok) Son.invention(); break;
     case 'bond': ok = M.grandBond(e); if (ok) { Son.bond(); montrerBond(); } break;
   }
   if (ok) rendreTout(true);
