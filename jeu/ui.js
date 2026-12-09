@@ -211,24 +211,40 @@ function panneauTribu(Mx) {
     }).join(' ');
     const conso = Object.entries(m.consomme || {}).map(([res, v]) => ` −${nf1.format(v)} ${RESSOURCES[res].icone}`).join('');
     const l = M.libres(e);
+    const n = e.metiers[id];
+    const bouton = (d, txt) => `<button data-action="assigner" data-id="${id}" data-n="${d}" ${(d < 0 ? n : l) ? '' : 'disabled'} aria-label="${d < 0 ? 'Retirer' : 'Ajouter'} ${Math.abs(d)} ${esc(m.nom)}">${txt}</button>`;
     return `<div class="metier"><div><b>${m.icone} ${m.nom}</b><div class="texte">${esc(m.texte)} ${prod}${conso} par seconde chacun.</div></div>
-      <div class="compteur"><button data-action="assigner" data-id="${id}" data-n="-1" ${e.metiers[id] ? '' : 'disabled'} aria-label="Retirer un ${m.nom}">−</button>
-      <b>${e.metiers[id]}</b><button data-action="assigner" data-id="${id}" data-n="1" ${l ? '' : 'disabled'} aria-label="Ajouter un ${m.nom}">+</button>
-      <button class="plus5" data-action="assigner" data-id="${id}" data-n="5" ${l ? '' : 'disabled'}>+5</button></div></div>`;
+      <div class="compteur">${bouton(-10, '−10')}${bouton(-5, '−5')}${bouton(-1, '−1')}
+      <button class="valeur" data-action="saisir" data-id="${id}" aria-label="${esc(m.nom)} : ${n}. Toucher pour taper un nombre">${n}</button>
+      ${bouton(1, '+1')}${bouton(5, '+5')}${bouton(10, '+10')}
+      <button class="max" data-action="assigner" data-id="${id}" data-n="${l}" ${l ? '' : 'disabled'} aria-label="Tous les habitants sans métier : ${esc(m.nom)}">Max</button></div></div>`;
   }).join('');
-  return `<h2>${M.libres(e)} habitant${M.libres(e) > 1 ? 's' : ''} sans métier</h2><div class="cartes">${lignes}</div>
-    <p class="vide">Les nouveaux habitants arrivent tant qu'il y a de la place, de la nourriture et un feu allumé.</p>`;
+  const l = M.libres(e);
+  return `<div class="tete-tribu"><h2>${l} habitant${l > 1 ? 's' : ''} sans métier</h2>
+    <button class="action secondaire" data-action="repartir" ${l ? '' : 'disabled'}>Répartir les libres</button></div>
+    <div class="cartes">${lignes}</div>
+    <p class="vide">Les nouveaux habitants arrivent tant qu'il y a de la place, de la nourriture et un feu allumé. Touche un nombre pour le taper directement.</p>`;
 }
+
+// Quantité à bâtir d'un coup (×1, ×5, ×10 ou Max), retenue sur l'appareil.
+const CLE_LOT = 'atelier-des-epoques:lot';
+let lot = 1;
+try { const v = localStorage.getItem(CLE_LOT); if (['1', '5', '10', 'max'].includes(v)) lot = v === 'max' ? 'max' : +v; } catch { /* rien */ }
 
 function panneauBatir(Mx) {
   const cartes = Object.entries(BATIMENTS).filter(([id]) => M.estVisible(e, 'batiment', id)).map(([id, b]) => {
-    const cout = M.coutBatiment(e, id);
-    const ok = M.peutPayer(e, cout);
+    const max = M.maxConstructible(e, id);
+    const n = lot === 'max' ? Math.max(1, max) : lot;
+    const cout = M.coutBatimentN(e, id, n);
+    const ok = max >= n;
     return `<div class="carte${ok ? ' dispo' : ''}"><div class="nom">${b.icone} ${b.nom}<span class="nb">×${e.batiments[id]}</span></div>
-      <button class="action" data-action="construire" data-id="${id}" ${ok ? '' : 'disabled'}>Bâtir</button>
-      <div class="texte">${esc(b.texte)}</div><div class="cout">${coutHtml(cout, Mx)}</div>${avertissementStock(cout, Mx)}</div>`;
+      <button class="action" data-action="construire" data-id="${id}" data-n="${n}" ${ok ? '' : 'disabled'}>Bâtir${n > 1 ? ' ×' + n : ''}</button>
+      <div class="texte">${esc(b.texte)}</div><div class="cout">${coutHtml(cout, Mx)}</div>${avertissementStock(M.coutBatiment(e, id), Mx)}</div>`;
   });
-  return `<div class="cartes">${cartes.join('')}</div>`;
+  const choix = [[1, '×1'], [5, '×5'], [10, '×10'], ['max', 'Max']].map(([v, t]) =>
+    `<button data-action="lot" data-lot="${v}" aria-pressed="${lot === v}">${t}</button>`).join('');
+  return `<div class="lot" role="group" aria-label="Quantité à bâtir d'un coup"><span>Bâtir par</span>${choix}</div>
+    <div class="cartes">${cartes.join('')}</div>`;
 }
 
 function panneauInventer(Mx) {
@@ -308,6 +324,8 @@ function rendrePanneau(Mx, force) {
   if (force || html !== dernierPanneau) {
     // Ne pas remplacer le panneau pendant un appui en cours : le clic serait perdu.
     if (!force && appuiEnCours) return;
+    // Ni pendant une saisie au clavier : le champ disparaîtrait.
+    if (!force && document.activeElement && document.activeElement.matches('#panneau input')) return;
     $('#panneau').innerHTML = html;
     dernierPanneau = html;
   }
@@ -354,7 +372,20 @@ $('#panneau').addEventListener('click', (ev) => {
     }
     case 'feu': ok = M.alimenterFeu(e); if (ok) Son.feu(); break;
     case 'assigner': ok = M.assigner(e, id, +b.dataset.n); if (ok) Son.clic(); break;
-    case 'construire': ok = M.construire(e, id); if (ok) Son.achat(); break;
+    case 'repartir': ok = M.repartirLibres(e); if (ok) Son.clic(); break;
+    case 'saisir': ouvrirSaisie(b, id); break;
+    case 'lot': {
+      lot = b.dataset.lot === 'max' ? 'max' : +b.dataset.lot;
+      try { localStorage.setItem(CLE_LOT, String(lot)); } catch { /* rien */ }
+      ok = true;
+      break;
+    }
+    case 'construire': {
+      const n = +b.dataset.n || 1;
+      ok = n > 1 ? M.construireN(e, id, n) > 0 : M.construire(e, id);
+      if (ok) { Son.achat(); if (n > 1) flottant(b, `+${n}`); }
+      break;
+    }
     case 'inventer': ok = M.inventer(e, id); if (ok) Son.invention(); break;
     case 'contribuer': ok = M.contribuer(e, id); if (ok) Son.achat(); break;
     case 'caravane': ok = M.envoyerCaravane(e); if (ok) Son.achat(); break;
@@ -362,6 +393,33 @@ $('#panneau').addEventListener('click', (ev) => {
   }
   if (ok) rendreTout(true);
 });
+
+// Saisie directe du nombre d'habitants d'un métier : le chiffre devient un champ.
+function ouvrirSaisie(bouton, id) {
+  const champ = document.createElement('input');
+  champ.type = 'number';
+  champ.inputMode = 'numeric';
+  champ.min = '0';
+  champ.max = String(e.metiers[id] + M.libres(e));
+  champ.value = String(e.metiers[id]);
+  champ.className = 'valeur';
+  champ.setAttribute('aria-label', `Nombre de ${METIERS[id].nom}`);
+  let fini = false;
+  const valider = (garder) => {
+    if (fini) return;
+    fini = true;
+    if (garder && M.assignerVers(e, id, champ.value)) Son.clic();
+    rendreTout(true);
+  };
+  champ.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') { ev.preventDefault(); valider(true); }
+    if (ev.key === 'Escape') valider(false);
+  });
+  champ.addEventListener('blur', () => valider(true));
+  bouton.replaceWith(champ);
+  champ.focus();
+  champ.select();
+}
 
 function montrerBond() {
   const ep = EPOQUES[e.epoque];

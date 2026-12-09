@@ -199,6 +199,59 @@ export function assigner(e, id, delta) {
   return true;
 }
 
+// Donne exactement « valeur » habitants à un métier (dans la limite du possible).
+export function assignerVers(e, id, valeur) {
+  const v = Math.max(0, Math.floor(Number(valeur) || 0));
+  return assigner(e, id, v - e.metiers[id]);
+}
+
+// Répartit les habitants sans métier entre les métiers visibles, chacun son tour. Si la nourriture baisse,
+// les métiers qui en produisent passent en premier.
+export function repartirLibres(e) {
+  const ids = Object.keys(METIERS).filter((id) => estVisible(e, 'metier', id));
+  if (!ids.length || !libres(e)) return false;
+  if ((taux(e).net.nourriture || 0) < 0) {
+    ids.sort((a, b) => (METIERS[b].produit.nourriture || 0) - (METIERS[a].produit.nourriture || 0));
+  }
+  let i = 0;
+  while (libres(e) > 0) { e.metiers[ids[i % ids.length]] += 1; i++; }
+  return true;
+}
+
+// Coût total de n exemplaires d'un bâtiment, à partir du nombre déjà construit.
+export function coutBatimentN(e, id, n) {
+  const b = BATIMENTS[id];
+  const total = {};
+  for (let i = 0; i < n; i++) {
+    const f = Math.pow(b.facteur, e.batiments[id] + i);
+    for (const [k, v] of Object.entries(b.cout)) total[k] = (total[k] || 0) + Math.ceil(v * f);
+  }
+  return total;
+}
+
+// Nombre d'exemplaires que les stocks actuels permettent de bâtir d'un coup.
+export function maxConstructible(e, id, limite = 500) {
+  if (!estVisible(e, 'batiment', id)) return 0;
+  const b = BATIMENTS[id];
+  const reste = { ...e.res };
+  let n = 0;
+  while (n < limite) {
+    const f = Math.pow(b.facteur, e.batiments[id] + n);
+    const cout = Object.entries(b.cout).map(([k, v]) => [k, Math.ceil(v * f)]);
+    if (!cout.every(([k, v]) => reste[k] >= v)) break;
+    for (const [k, v] of cout) reste[k] -= v;
+    n++;
+  }
+  return n;
+}
+
+// Bâtit n exemplaires d'un coup, seulement si tout est payable. Renvoie le nombre bâti.
+export function construireN(e, id, n) {
+  if (n < 1 || maxConstructible(e, id, n) < n) return 0;
+  for (let i = 0; i < n; i++) construire(e, id);
+  return n;
+}
+
 export function construire(e, id) {
   if (!estVisible(e, 'batiment', id)) return false;
   const cout = coutBatiment(e, id);

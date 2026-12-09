@@ -59,4 +59,37 @@ test('Grand Bond seulement quand les jalons sont faits', () => {
   assert.equal(M.grandBond(e), false);
 });
 
+test('affecter plusieurs habitants, taper un nombre, répartir', () => {
+  const e = M.etatInitial();
+  e.habitants = 12;
+  assert.ok(M.assigner(e, 'cueilleur', 10));
+  assert.equal(e.metiers.cueilleur, 10);
+  assert.ok(M.assigner(e, 'bucheron', 10), 'limité aux habitants libres');
+  assert.equal(e.metiers.bucheron, 2);
+  assert.ok(M.assigner(e, 'cueilleur', -5));
+  assert.equal(e.metiers.cueilleur, 5);
+  assert.ok(M.assignerVers(e, 'cueilleur', 99), 'valeur trop grande : on donne ce qu\'on peut');
+  assert.equal(e.metiers.cueilleur, 10);
+  assert.ok(M.assignerVers(e, 'cueilleur', '3'));
+  assert.equal(e.metiers.cueilleur, 3);
+  assert.equal(M.libres(e), 7);
+  assert.ok(M.repartirLibres(e));
+  assert.equal(M.libres(e), 0);
+  assert.equal(M.repartirLibres(e), false, 'plus personne à répartir');
+});
+
+test('bâtir par lots : coût total, maximum et tout ou rien', () => {
+  const e = M.etatInitial();
+  const un = M.coutBatiment(e, 'hutte').bois;
+  const trois = M.coutBatimentN(e, 'hutte', 3).bois;
+  assert.ok(trois > 3 * un - 1, 'les suivantes coûtent plus cher');
+  e.res.bois = trois;
+  assert.equal(M.maxConstructible(e, 'hutte'), 3);
+  assert.equal(M.construireN(e, 'hutte', 5), 0, 'pas assez pour 5 : rien n\'est bâti');
+  assert.equal(e.batiments.hutte, 0);
+  assert.equal(M.construireN(e, 'hutte', 3), 3);
+  assert.equal(e.batiments.hutte, 3);
+  assert.equal(e.res.bois, 0);
+});
+
 console.log(`\n${n} tests réussis.`);
