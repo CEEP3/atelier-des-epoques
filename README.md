@@ -24,6 +24,10 @@ ligne.
 - **Événements** de temps en temps : un choix à faire (l'effet de chaque option est affiché avant de choisir), ou un
   coup du sort subi (bonne récolte, sécheresse, orage, épidémie…), avec sa parade. Les effets en cours restent
   affichés avec leur compte à rebours. Aucun événement pendant l'absence du joueur.
+- **Fiches d'histoire** : au passage d'époque, au premier bâtiment de chaque sorte, à chaque invention et après un
+  événement, une courte carte « Le saviez-vous ? » raconte l'histoire vraie qui l'inspire (sans mettre le jeu en
+  pause ; désactivable dans les options). Toutes les fiches lues se retrouvent dans le **Carnet d'histoire**
+  (onglet Jalons). Textes dans `jeu/histoire.js`.
 - **Hors ligne** : la production continue pendant l'absence (8 heures au maximum).
 
 Palier 1 (cette version) : Préhistoire, Antiquité, Moyen Âge. À venir : Renaissance, Révolution industrielle,

@@ -3,6 +3,7 @@ import * as M from './moteur.js';
 import { EPOQUES, RESSOURCES, METIERS, BATIMENTS, INVENTIONS, CHANTIERS, TRANCHES, CARAVANE, FEU, CLIC, EVENEMENTS } from './donnees.js';
 import * as Panorama from './panorama.js';
 import * as Son from './son.js';
+import { FICHES } from './histoire.js';
 
 const CLE = 'atelier-des-epoques:partie';
 const CLE_SON = 'atelier-des-epoques:son';
@@ -61,6 +62,52 @@ async function recevoirDemenagement() {
 await recevoirDemenagement();
 lireSauvegarde();
 try { Son.activer(localStorage.getItem(CLE_SON) === '1'); } catch { /* rien */ }
+
+// --------------------------------------------------------------- Fiches d'histoire
+const CLE_FICHES = 'atelier-des-epoques:fiches';
+let fichesActives = true;
+try { fichesActives = localStorage.getItem(CLE_FICHES) !== '0'; } catch { /* rien */ }
+// Ce que la partie a déjà atteint : époques, inventions, bâtiments construits.
+function fichesAtteintes() {
+  const l = [];
+  for (let i = 0; i <= e.epoque; i++) l.push('epoque:' + i);
+  for (const id of Object.keys(e.inventions)) l.push('invention:' + id);
+  for (const [id, n] of Object.entries(e.batiments)) if (n > 0) l.push('batiment:' + id);
+  return l.filter((k) => FICHES[k]);
+}
+// Partie commencée avant les fiches : tout ce qui est déjà atteint va dans le carnet, sans rien afficher.
+if (e.fiches === null) { e.fiches = {}; for (const k of fichesAtteintes()) e.fiches[k] = 1; }
+const fileFiches = [];
+let ficheMontree = null;
+let minuteurFiche = null;
+function decouvrir(cle) {
+  if (!FICHES[cle] || e.fiches[cle]) return;
+  e.fiches[cle] = 1;
+  if (fichesActives) { fileFiches.push(cle); montrerFiche(); }
+}
+function verifierFiches() { for (const k of fichesAtteintes()) decouvrir(k); }
+function montrerFiche() {
+  if (ficheMontree || !fileFiches.length) return;
+  ficheMontree = fileFiches.shift();
+  const f = FICHES[ficheMontree];
+  const reste = fileFiches.length;
+  const zone = document.querySelector('#fiche');
+  zone.innerHTML = `<div class="fiche-tete"><span>📖 Le saviez-vous ?</span><button data-fiche="fermer" aria-label="Fermer la fiche">✕</button></div>
+    <h3>${esc(f.titre)}</h3><p>${esc(f.texte)}</p>
+    <div class="fiche-pied"><span>${reste ? `${reste} autre${reste > 1 ? 's' : ''} à lire` : 'Rangée dans le carnet (onglet Jalons)'}</span><button data-fiche="${reste ? 'suivante' : 'fermer'}">${reste ? 'Suivante' : 'OK'}</button></div>`;
+  zone.hidden = false;
+  clearTimeout(minuteurFiche);
+  minuteurFiche = setTimeout(fermerFiche, 30000);
+}
+function fermerFiche() {
+  clearTimeout(minuteurFiche);
+  ficheMontree = null;
+  document.querySelector('#fiche').hidden = true;
+  if (fileFiches.length) setTimeout(montrerFiche, 300);
+}
+document.querySelector('#fiche').addEventListener('click', (ev) => {
+  if (ev.target.closest('[data-fiche]')) fermerFiche();
+});
 
 // --------------------------------------------------------------- Mise en forme
 const nf1 = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
@@ -173,13 +220,17 @@ function rendreEvenement() {
 }
 $('#evenement').addEventListener('click', (ev) => {
   if (ev.target.closest('[data-fermer]')) {
+    const id = e.evenement;
     M.fermerEvenement(e);
+    decouvrir('evenement:' + id);
     rendreTout(true);
     return;
   }
   const b = ev.target.closest('[data-choix]');
   if (!b) return;
+  const idEv = e.evenement;
   const res = M.choisirEvenement(e, +b.dataset.choix);
+  setTimeout(() => decouvrir('evenement:' + idEv), 2600);
   Son.achat();
   $('#evenement').innerHTML = `<p>${esc(res || '')}</p>`;
   setTimeout(() => { dernierEvenement = undefined; rendreEvenement(); }, 2500);
@@ -361,7 +412,26 @@ function panneauJalons() {
     bas = `<div class="prochaine">Prochaine époque : <b>${suivante.nom}</b>. ${esc(suivante.resume)}</div>`;
   }
   return `<h2>${ep.nom} · ${faits}/${jalons.length} jalons</h2><p style="margin:0 2px 8px;color:var(--doux)">${esc(ep.resume)}</p>
-    <div>${lignes}</div>${bas}<h2>Journal</h2>${journalHtml(15)}`;
+    <div>${lignes}</div>${bas}${carnetHtml()}<h2>Journal</h2>${journalHtml(15)}`;
+}
+
+// Carnet d'histoire : toutes les fiches, découvertes ou non.
+let carnetOuvert = false;
+let ficheLue = null;
+function carnetHtml() {
+  const cles = Object.keys(FICHES);
+  const vues = cles.filter((k) => e.fiches[k]).length;
+  const groupes = [['epoque', 'Époques'], ['batiment', 'Bâtiments'], ['invention', 'Inventions'], ['evenement', 'Événements']];
+  const contenu = groupes.map(([g, nom]) => {
+    const liste = cles.filter((k) => k.startsWith(g + ':'));
+    const n = liste.filter((k) => e.fiches[k]).length;
+    return `<h3>${nom} · ${n}/${liste.length}</h3><div class="carnet-liste">${liste.map((k) => {
+      if (!e.fiches[k]) return '<span class="fiche-verrou">🔒 À découvrir</span>';
+      const ouverte = ficheLue === k;
+      return `<button class="fiche-titre" data-action="lire" data-id="${k}" aria-expanded="${ouverte}">${esc(FICHES[k].titre)}</button>${ouverte ? `<p class="fiche-texte">${esc(FICHES[k].texte)}</p>` : ''}`;
+    }).join('')}</div>`;
+  }).join('');
+  return `<details class="carnet" ${carnetOuvert ? 'open' : ''}><summary data-action="carnet">📖 Carnet d'histoire · ${vues}/${cles.length} fiches</summary>${contenu}</details>`;
 }
 
 const PANNEAUX = { camp: panneauCamp, tribu: panneauTribu, batir: panneauBatir, inventer: panneauInventer, projets: panneauProjets, jalons: panneauJalons };
@@ -429,6 +499,8 @@ $('#panneau').addEventListener('click', (ev) => {
       break;
     }
     case 'replier': ev.preventDefault(); ameliorerOuvert = !ameliorerOuvert; ok = true; break;
+    case 'carnet': ev.preventDefault(); carnetOuvert = !carnetOuvert; ok = true; break;
+    case 'lire': ficheLue = ficheLue === id ? null : id; ok = true; break;
     case 'ameliorer': {
       const n = +b.dataset.n || 1;
       ok = M.ameliorer(e, id, n) > 0;
@@ -489,6 +561,7 @@ function rendreTout(force = false) {
   const Mx = M.effets(e);
   $('#nom-epoque').textContent = EPOQUES[e.epoque].nom;
   rendreRessources(Mx);
+  verifierFiches();
   rendreEffets();
   rendreEvenement();
   rendreOnglets(Mx);
@@ -531,9 +604,15 @@ if (!animer) setInterval(() => Panorama.dessiner(e, performance.now()), 1000);
 const options = $('#options');
 $('#ouvrir-options').addEventListener('click', () => {
   $('#opt-son').checked = Son.estActif();
+  $('#opt-fiches').checked = fichesActives;
   $('#code-export').value = M.exporter(e);
   $('#code-import').value = '';
   options.showModal();
+});
+$('#opt-fiches').addEventListener('change', (ev) => {
+  fichesActives = ev.target.checked;
+  try { localStorage.setItem(CLE_FICHES, fichesActives ? '1' : '0'); } catch { /* rien */ }
+  if (!fichesActives) { fileFiches.length = 0; fermerFiche(); }
 });
 $('#opt-son').addEventListener('change', (ev) => {
   Son.activer(ev.target.checked);
