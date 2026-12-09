@@ -182,4 +182,29 @@ test('aucun événement pendant l\'absence', () => {
   assert.equal(e.evenement, null);
 });
 
+const D = await import('../jeu/donnees.js');
+const { FICHES } = await import('../jeu/histoire.js');
+test('une fiche d\'histoire pour chaque époque, bâtiment, invention et événement', () => {
+  const attendues = [
+    ...D.EPOQUES.filter((x) => !x.bientot).map((x) => 'epoque:' + x.id),
+    ...Object.keys(D.BATIMENTS).map((id) => 'batiment:' + id),
+    ...Object.keys(D.INVENTIONS).map((id) => 'invention:' + id),
+    ...D.EVENEMENTS.map((x) => 'evenement:' + x.id),
+  ];
+  const manquantes = attendues.filter((k) => !FICHES[k]);
+  assert.deepEqual(manquantes, [], 'fiches manquantes');
+  for (const [k, f] of Object.entries(FICHES)) {
+    assert.ok(attendues.includes(k), `fiche sans objet : ${k}`);
+    assert.ok(f.titre && f.texte.length > 60 && f.texte.length < 420, `longueur de ${k}`);
+  }
+});
+
+test('anciennes sauvegardes : fiches à ranger', () => {
+  const e = M.etatInitial();
+  const brut = JSON.parse(M.serialiser(e));
+  delete brut.fiches;
+  assert.equal(M.charger(JSON.stringify(brut)).fiches, null);
+  assert.deepEqual(M.charger(M.serialiser(e)).fiches, {});
+});
+
 console.log(`\n${n} tests réussis.`);

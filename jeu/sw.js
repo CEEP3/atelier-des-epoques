@@ -1,6 +1,6 @@
 // Service worker : le jeu fonctionne hors ligne. Changer VERSION à chaque mise à jour.
-const VERSION = 'atelier-v1.4';
-const FICHIERS = ['./', 'index.html', 'style.css', 'ui.js', 'moteur.js', 'donnees.js', 'panorama.js', 'son.js', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png'];
+const VERSION = 'atelier-v1.5';
+const FICHIERS = ['./', 'index.html', 'style.css', 'ui.js', 'moteur.js', 'donnees.js', 'panorama.js', 'son.js', 'histoire.js', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png'];
 
 self.addEventListener('install', (ev) => {
   ev.waitUntil(caches.open(VERSION).then((c) => c.addAll(FICHIERS)).then(() => self.skipWaiting()));

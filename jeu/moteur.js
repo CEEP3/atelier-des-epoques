@@ -33,6 +33,7 @@ export function etatInitial() {
     evenement: null,
     evenementsVus: [],
     evenementPare: false,
+    fiches: {},
     pauseNaissances: 0,
     prochainEvenement: 150,
     journal: [],
@@ -539,6 +540,8 @@ export function charger(texte) {
   const base = etatInitial();
   const e = { ...base, ...brut };
   for (const k of ['res', 'cumul', 'cumulEpoque', 'metiers', 'batiments', 'chantiers']) e[k] = { ...base[k], ...(brut[k] || {}) };
+  // Partie d'avant les fiches d'histoire : null = à ranger sans les afficher (voir ui.js)
+  if (!brut.fiches) e.fiches = null;
   return e;
 }
 

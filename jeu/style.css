@@ -162,3 +162,20 @@ button { font: inherit; color: inherit; }
 .effets .effet { font-size: 13px; padding: 4px 10px; border-radius: 999px; background: var(--carte2); border: 1px solid var(--bord); font-variant-numeric: tabular-nums; }
 .effets .effet.bonus { border-color: #3f7a47; }
 .effets .effet.malus { border-color: #8a3f36; }
+
+/* Fiches d'histoire : petite carte en bas de l'écran, qui ne met pas le jeu en pause */
+.fiche { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom, 0px)); width: min(560px, calc(100% - 24px)); z-index: 15; background: #f3e6c8; color: #2a1f12; border-radius: 14px; padding: 10px 14px 12px; box-shadow: 0 8px 28px #0008; border: 2px solid var(--or); }
+.fiche-tete { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; color: #7a5520; }
+.fiche-tete button { width: 44px; height: 44px; margin: -10px -10px -10px 0; border: 0; background: none; font-size: 18px; color: #7a5520; cursor: pointer; }
+.fiche h3 { margin: 0 0 4px; font-size: 17px; }
+.fiche p { margin: 0 0 8px; font-size: 14.5px; line-height: 1.45; }
+.fiche-pied { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; color: #6b5636; }
+.fiche-pied button { min-height: 40px; padding: 0 16px; border-radius: 10px; border: 0; background: #2a1f12; color: #f3e6c8; font-weight: 700; cursor: pointer; }
+.carnet { margin-top: 16px; }
+.carnet summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; font-size: 16px; }
+.carnet h3 { margin: 12px 2px 6px; font-size: 14px; color: var(--doux); }
+.carnet-liste { display: grid; gap: 4px; }
+.fiche-titre { text-align: left; min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--bord); background: var(--carte); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.fiche-titre[aria-expanded="true"] { border-color: var(--or); }
+.fiche-texte { margin: 0 4px 8px; font-size: 14.5px; line-height: 1.5; }
+.fiche-verrou { padding: 8px 12px; color: var(--doux); font-size: 14px; border: 1px dashed var(--bord); border-radius: 10px; }
