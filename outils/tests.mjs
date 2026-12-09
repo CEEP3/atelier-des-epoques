@@ -92,4 +92,40 @@ test('bâtir par lots : coût total, maximum et tout ou rien', () => {
   assert.equal(e.res.bois, 0);
 });
 
+test('évolution des bâtiments : remplacement et amélioration', () => {
+  const e = M.etatInitial();
+  e.batiments.hutte = 4;
+  e.res.bois = 500; e.res.pierre = 500; e.res.bronze = 50;
+  assert.ok(M.constructible(e, 'hutte'), 'la hutte se bâtit tant que la maison est verrouillée');
+  assert.equal(M.ameliorable(e, 'hutte'), false);
+  e.debloque.maison = true;
+  assert.equal(M.constructible(e, 'hutte'), false, 'remplacée par la maison en briques');
+  assert.equal(M.construire(e, 'hutte'), false);
+  assert.ok(M.ameliorable(e, 'hutte'));
+  assert.equal(M.successeur('hutte'), 'maison');
+  const loge = M.logement(e);
+  assert.equal(M.maxAmeliorable(e, 'hutte'), 4);
+  assert.equal(M.ameliorer(e, 'hutte', 5), 0, 'pas plus que les huttes bâties');
+  assert.equal(M.ameliorer(e, 'hutte', 3), 3);
+  assert.equal(e.batiments.hutte, 1);
+  assert.equal(e.batiments.maison, 3);
+  assert.equal(e.res.bronze, 50 - 3 * 2);
+  assert.ok(M.logement(e) > loge, 'plus de place après amélioration');
+  e.res.bronze = 0;
+  assert.equal(M.ameliorer(e, 'hutte', 1), 0, 'sans bronze, pas d\'amélioration');
+});
+
+test('chaque amélioration garde au moins l\'effet de l\'ancien bâtiment', async () => {
+  const { BATIMENTS } = await import('../jeu/donnees.js');
+  for (const [id, b] of Object.entries(BATIMENTS)) {
+    for (const ancien of Object.keys(b.depuis || {})) {
+      const a = BATIMENTS[ancien].effet;
+      if (a.logement) assert.ok(b.effet.logement > a.logement, `${id} loge plus que ${ancien}`);
+      for (const [r, v] of Object.entries(a.cap || {})) assert.ok((b.effet.cap || {})[r] >= v, `${id} stocke au moins autant de ${r} que ${ancien}`);
+      for (const [r, v] of Object.entries(a.produit || {})) assert.ok((b.effet.produit || {})[r] > v, `${id} produit plus de ${r} que ${ancien}`);
+      assert.equal(BATIMENTS[ancien].epoque, b.epoque - 1, `${ancien} vient de l'époque précédente`);
+    }
+  }
+});
+
 console.log(`\n${n} tests réussis.`);
