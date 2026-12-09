@@ -30,8 +30,9 @@ ligne.
   (onglet Jalons). Textes dans `jeu/histoire.js`.
 - **Hors ligne** : la production continue pendant l'absence (8 heures au maximum).
 
-Palier 1 (cette version) : Préhistoire, Antiquité, Moyen Âge. À venir : Renaissance, Révolution industrielle,
-Ère électrique, Ère numérique, Ère spatiale, puis le lancement de la fusée et la nouvelle ère.
+Époques jouables : Préhistoire, Antiquité, Moyen Âge et **Renaissance** (œuvres d'art 🎨, artistes, imprimeurs,
+navigateurs, mécénat, expéditions maritimes côtières ou au grand large, Grande Coupole). À venir : Révolution
+industrielle, Ère électrique, Ère numérique, Ère spatiale.
 
 ## Technique
 
@@ -55,5 +56,5 @@ node outils/simulation.mjs --verbeux            # détail jalon par jalon
 node outils/simulation.mjs --arret 50 --sortie partie.json   # sauvegarde d'une partie avancée
 ```
 
-Repères actuels (joueur robot très efficace) : Préhistoire ≈ 11 min, Antiquité ≈ 28 min, Moyen Âge ≈ 31 min.
+Repères actuels (joueur robot très efficace) : Préhistoire ≈ 11 min, Antiquité ≈ 23 min, Moyen Âge ≈ 24 min, Renaissance ≈ 25 min.
 Un vrai joueur met nettement plus longtemps.

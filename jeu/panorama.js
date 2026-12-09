@@ -95,6 +95,21 @@ function maisonPierre(x, y, nuit, i) {
   r(x - 4, y - 10, 3, 3, nuit && stable(i + 7) > 0.3 ? '#ffd27a' : '#2a2a3a'); r(x + 2, y - 6, 3, 6, '#4a2a1a');
 }
 
+function maisonBourgeoise(x, y, nuit, i) {
+  r(x - 8, y - 18, 16, 18, '#d8b88a'); r(x - 9, y - 20, 18, 2, '#8a3a2a'); r(x - 7, y - 22, 14, 2, '#8a3a2a');
+  r(x - 5, y - 15, 3, 4, nuit && stable(i + 3) > 0.3 ? '#ffd27a' : '#3a3a5a'); r(x + 2, y - 15, 3, 4, nuit && stable(i + 11) > 0.4 ? '#ffd27a' : '#3a3a5a');
+  r(x - 2, y - 7, 4, 7, '#5a3a1a');
+}
+
+// La Grande Coupole : un dôme de briques rouges posé sur une église.
+function coupole(x, y, fini, av, nuit) {
+  if (!fini) return echafaudage(x - 16, y, 32, 40, av);
+  r(x - 18, y - 16, 36, 16, '#e8dcc0');
+  for (let k = 0; k < 10; k++) { const w = Math.round(Math.sqrt(1 - (k / 10) ** 2) * 14); r(x - w, y - 17 - k * 2, w * 2, 2, k % 3 === 0 ? '#e8dcc0' : '#b4523a'); }
+  r(x - 2, y - 40, 4, 4, '#e8dcc0'); r(x - 1, y - 43, 2, 3, '#d8c890');
+  r(x - 4, y - 10, 8, 10, nuit ? '#ffcf7a' : '#4a3a2a');
+}
+
 function temple(x, y) {
   r(x - 16, y - 3, 32, 3, '#d8d0b8'); r(x - 14, y - 5, 28, 2, '#e8e0c8');
   for (let i = 0; i < 5; i++) r(x - 12 + i * 6, y - 19, 3, 14, '#efe8d4');
@@ -180,6 +195,13 @@ function caravanes(e, t) {
     const y = 112 - i * 4;
     const sens = p < 0.5 ? 1 : -1;
     const pas = Math.floor(t / 250) % 2;
+    if (c.route) {
+      // Un navire à voile sur la mer, à l'horizon
+      const ny = 100 - i * 3;
+      r(x - 7, ny, 14, 3, '#6a3a1a'); r(x - 5, ny + 3, 10, 1, '#4a2a10');
+      r(x - 1, ny - 10, 1, 10, '#4a2a10'); r(x - 5, ny - 9, 4, 7, '#f0e8d0'); r(x + 1, ny - 8, 4, 6, '#f0e8d0');
+      continue;
+    }
     r(x - 5, y - 7, 10, 4, '#c8a060'); r(x + sens * 4, y - 10, 3, 4, '#c8a060');
     r(x - 4, y - 3, 1, 3 - pas, '#8a6a3a'); r(x + 3, y - 3, 1, 2 + pas, '#8a6a3a');
     r(x - 3, y - 10, 5, 3, '#a03a3a');
@@ -215,12 +237,14 @@ export function dessiner(e, t) {
   if (e.chantiers.phare > 0) phare(300, SOL, fini('phare'), av('phare'), t, nuit);
   if (e.epoque >= 2) chateau(30, SOL);
   if (e.chantiers.cathedrale > 0) cathedrale(200, SOL, fini('cathedrale'), av('cathedrale'), nuit);
+  if (e.chantiers.coupole > 0) coupole(245, SOL, fini('coupole'), av('coupole'), nuit);
   for (let i = 0; i < Math.min(3, e.batiments.moulin); i++) moulin(110 + i * 22, SOL - 2, t, i);
 
   // Habitations
   const places = [];
   for (let i = 0; i < 22; i++) places.push(28 + ((i * 53) % 270));
   let k = 0;
+  for (let i = 0; i < Math.min(6, e.batiments.maisonBourgeoise || 0); i++, k++) maisonBourgeoise(places[k], SOL + 3, nuit, i);
   for (let i = 0; i < Math.min(6, e.batiments.maisonPierre); i++, k++) maisonPierre(places[k], SOL + 4, nuit, i);
   for (let i = 0; i < Math.min(6, e.batiments.maison); i++, k++) maisonBrique(places[k], SOL + 6, nuit, i);
   for (let i = 0; i < Math.min(10, e.batiments.hutte); i++, k++) hutte(places[k], SOL + 8, nuit);

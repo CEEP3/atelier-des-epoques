@@ -182,6 +182,20 @@ test('aucun événement pendant l\'absence', () => {
   assert.equal(e.evenement, null);
 });
 
+test('Renaissance : expéditions et mécénat', () => {
+  const e = M.etatInitial();
+  e.epoque = 3; e.debloque.caravanes = true; e.debloque.expeditions = true; e.debloque.mecenat = true;
+  e.res.nourriture = 1000; e.res.bois = 1000; e.res.or = 500; e.res.oeuvres = 60; e.res.pierre = 1000;
+  assert.ok(M.envoyerCaravane(e, 'large'));
+  assert.equal(e.caravanes[0].route, 'large');
+  assert.equal(M.envoyerCaravane(e, 'cotiere'), false, 'un seul navire sans port');
+  for (let i = 0; i < 210; i++) M.tick(e, 1);
+  assert.equal(e.caravanes.length, 0, 'le navire est revenu ou a sombré');
+  assert.ok(M.commanderOeuvre(e, 'portrait'));
+  assert.ok(e.bonusTemps.some((b) => b.res === 'savoir' && b.multi > 0));
+  assert.equal(M.commanderOeuvre(e, 'fresque'), false, 'une œuvre à la fois');
+});
+
 const D = await import('../jeu/donnees.js');
 const { FICHES } = await import('../jeu/histoire.js');
 test('une fiche d\'histoire pour chaque époque, bâtiment, invention et événement', () => {

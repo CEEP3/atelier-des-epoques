@@ -3,7 +3,7 @@
 
 import {
   EPOQUES, RESSOURCES, POPULATION, FEU, CLIC, METIERS, BATIMENTS, INVENTIONS, CHANTIERS, TRANCHES,
-  CARAVANE, JALONS, EVENEMENTS, EVENEMENT_INTERVALLE,
+  CARAVANE, EXPEDITIONS, MECENAT, JALONS, EVENEMENTS, EVENEMENT_INTERVALLE,
 } from './donnees.js';
 
 export const VERSION = 1;
@@ -34,6 +34,7 @@ export function etatInitial() {
     evenementsVus: [],
     evenementPare: false,
     fiches: {},
+    commandeFin: 0,
     pauseNaissances: 0,
     prochainEvenement: 150,
     journal: [],
@@ -146,10 +147,9 @@ export function capacites(e, M = effets(e)) {
 }
 
 export function logement(e, M = effets(e)) {
-  return POPULATION.logementDepart
-    + e.batiments.hutte * (BATIMENTS.hutte.effet.logement + M.logementHutte)
-    + e.batiments.maison * BATIMENTS.maison.effet.logement
-    + e.batiments.maisonPierre * BATIMENTS.maisonPierre.effet.logement;
+  let n = POPULATION.logementDepart + e.batiments.hutte * M.logementHutte;
+  for (const [id, b] of Object.entries(BATIMENTS)) if (b.effet.logement) n += e.batiments[id] * b.effet.logement;
+  return n;
 }
 
 export const occupes = (e) => Object.values(e.metiers).reduce((a, b) => a + b, 0);
@@ -323,13 +323,33 @@ export function contribuer(e, id) {
   return true;
 }
 
-export const placesCaravanes = (e) => (e.debloque.caravanes ? 1 + e.batiments.relais : 0);
+export const placesCaravanes = (e) => (e.debloque.caravanes ? 1 + e.batiments.relais + e.batiments.port : 0);
+// Après la caravelle, les caravanes deviennent des expéditions maritimes, avec deux routes.
+export const coutCaravaneActuel = (e) => (e.debloque.expeditions ? EXPEDITIONS.cout : CARAVANE.cout);
 
-export function envoyerCaravane(e) {
-  if (!e.debloque.caravanes || e.caravanes.length >= placesCaravanes(e) || !peutPayer(e, CARAVANE.cout)) return false;
-  payer(e, CARAVANE.cout);
+export function envoyerCaravane(e, route = 'cotiere') {
+  const cout = coutCaravaneActuel(e);
+  if (!e.debloque.caravanes || e.caravanes.length >= placesCaravanes(e) || !peutPayer(e, cout)) return false;
+  payer(e, cout);
   const M = effets(e);
-  e.caravanes.push({ depart: e.temps, fin: e.temps + CARAVANE.duree * M.caravaneDuree });
+  if (e.debloque.expeditions) {
+    const r = EXPEDITIONS.routes[route] || EXPEDITIONS.routes.cotiere;
+    e.caravanes.push({ depart: e.temps, fin: e.temps + r.duree * M.caravaneDuree, route: EXPEDITIONS.routes[route] ? route : 'cotiere' });
+  } else {
+    e.caravanes.push({ depart: e.temps, fin: e.temps + CARAVANE.duree * M.caravaneDuree });
+  }
+  return true;
+}
+
+// Mécénat : une commande à la fois ; l'œuvre donne un bonus temporaire.
+export const commandeEnCours = (e) => (e.commandeFin || 0) > e.temps;
+export function commanderOeuvre(e, id) {
+  const c = MECENAT[id];
+  if (!c || !e.debloque.mecenat || commandeEnCours(e) || !peutPayer(e, c.cout)) return false;
+  payer(e, c.cout);
+  e.bonusTemps.push({ res: c.bonus.res, multi: c.bonus.multi, fin: e.temps + c.bonus.secondes, nom: c.nom, icone: c.icone });
+  e.commandeFin = e.temps + c.bonus.secondes;
+  noter(e, `Mécénat : ${c.nom.toLowerCase()} est achevée. ${c.texte}`, 'chantier');
   return true;
 }
 
@@ -418,13 +438,14 @@ export function jalonAtteint(e, j) {
     case 'cumul': return (e.cumulEpoque[j.res] || 0) >= j.n;
     case 'chantier': return j.id ? e.chantiers[j.id] >= TRANCHES : Object.values(e.chantiers).filter((n) => n >= TRANCHES).length >= j.n;
     case 'caravanes': return e.caravanesRevenues >= j.n;
+    case 'expeditions': return (e.expeditionsRevenues || 0) >= j.n;
     default: return false;
   }
 }
 export function progressionJalon(e, j) {
   const v = {
     habitants: e.habitants, batiment: e.batiments[j.id], metier: e.metiers[j.id], stock: e.res[j.res],
-    cumul: e.cumulEpoque[j.res] || 0, caravanes: e.caravanesRevenues,
+    cumul: e.cumulEpoque[j.res] || 0, caravanes: e.caravanesRevenues, expeditions: e.expeditionsRevenues || 0,
   }[j.type];
   if (j.type === 'chantier' && j.id) return { actuel: e.chantiers[j.id], cible: TRANCHES };
   return v === undefined ? null : { actuel: Math.floor(v), cible: j.n };
@@ -440,6 +461,22 @@ export function grandBond(e) {
   e.cumulEpoque = Object.fromEntries(Object.keys(e.cumulEpoque).map((k) => [k, 0]));
   noter(e, `Grand Bond : bienvenue dans l'époque « ${suivante.nom} » !`, 'epoque');
   return true;
+}
+
+function retourExpedition(e, c, M, caps) {
+  const r = EXPEDITIONS.routes[c.route] || EXPEDITIONS.routes.cotiere;
+  if (r.risque && hasard(e) < r.risque) {
+    noter(e, `Un navire parti au ${r.nom.toLowerCase()} ne reviendra pas : perdu en mer.`, 'caravane');
+    return;
+  }
+  const or = Math.round((r.orMin + hasard(e) * (r.orMax - r.orMin)) * (1 + M.caravaneGain));
+  gagner(e, 'or', or, caps);
+  let texte = `Un navire revient (${r.nom.toLowerCase()}) avec ${or} or`;
+  if (r.savoir) { gagner(e, 'savoir', r.savoir, caps); texte += `, ${r.savoir} savoir`; }
+  if (r.oeuvres) { gagner(e, 'oeuvres', r.oeuvres, caps); texte += ` et ${r.oeuvres} œuvres venues de loin`; }
+  noter(e, texte + '.', 'caravane');
+  e.caravanesRevenues += 1;
+  e.expeditionsRevenues = (e.expeditionsRevenues || 0) + 1;
 }
 
 // --------------------------------------------------------------- Le temps qui passe
@@ -469,6 +506,7 @@ export function tick(e, dt, horsLigne = false) {
 
   // Caravanes de retour
   for (const c of e.caravanes.filter((x) => x.fin <= e.temps + dt)) {
+    if (c.route) { retourExpedition(e, c, M, caps); continue; }
     const or = Math.round((CARAVANE.orMin + hasard(e) * (CARAVANE.orMax - CARAVANE.orMin)) * (1 + M.caravaneGain));
     gagner(e, 'or', or, caps);
     let texte = `Une caravane revient avec ${or} or`;

@@ -247,4 +247,82 @@ export const FICHES = {
     titre: 'Les mineurs',
     texte: 'Au Moyen Âge, les mineurs creusaient à la main, à la lueur des lampes. L\'eau qui envahissait les galeries était l\'un de leurs plus grands dangers.',
   },
+
+  // ------------------------------------------------------------------ Renaissance
+  'epoque:3': {
+    titre: 'La Renaissance',
+    texte: 'La Renaissance commence en Italie au XIVe siècle et gagne l\'Europe aux XVe et XVIe siècles. On redécouvre les textes de l\'Antiquité, les artistes inventent de nouvelles façons de peindre et de sculpter, l\'imprimerie diffuse les livres et les navigateurs européens traversent les océans.',
+  },
+  'batiment:maisonBourgeoise': {
+    titre: 'Les maisons des marchands',
+    texte: 'Enrichis par le commerce, les marchands et les banquiers se font bâtir de grandes maisons en ville, parfois de vrais palais, comme ceux des Médicis à Florence.',
+  },
+  'batiment:comptoir': {
+    titre: 'Les comptoirs',
+    texte: 'Un comptoir est un établissement de commerce installé loin de chez soi, souvent dans un port. Les marchands italiens, puis portugais et hollandais, en ont ouvert tout autour du monde.',
+  },
+  'batiment:imprimerie': {
+    titre: 'L\'atelier d\'imprimerie',
+    texte: 'Dans un atelier d\'imprimerie, on assemble des lettres en métal, on les encre et on les presse sur le papier. Une presse pouvait imprimer des centaines de feuilles par jour, bien plus qu\'un copiste.',
+  },
+  'batiment:domaine': {
+    titre: 'Les grands domaines',
+    texte: 'À la Renaissance, de grands propriétaires améliorent leurs terres : drainage, nouvelles cultures, élevage. Certains écrivent même des livres pour enseigner l\'agriculture.',
+  },
+  'batiment:port': {
+    titre: 'Les grands ports',
+    texte: 'Venise, Gênes, Lisbonne, Séville puis Anvers deviennent de grands ports où arrivent épices, soie, sucre et métaux précieux venus de très loin.',
+  },
+  'invention:perspective': {
+    titre: 'La perspective',
+    texte: 'Au début du XVe siècle, à Florence, l\'architecte Brunelleschi met au point la perspective : une méthode pour dessiner l\'espace en profondeur, comme l\'œil le voit. Les peintres l\'adoptent très vite.',
+  },
+  'invention:imprimerieInv': {
+    titre: 'Gutenberg',
+    texte: 'Vers 1450, à Mayence, Gutenberg imprime avec des caractères mobiles en métal. Sa Bible, imprimée vers 1455, est l\'un des premiers grands livres imprimés en Europe. En Asie, on imprimait déjà depuis des siècles.',
+  },
+  'invention:banque': {
+    titre: 'Les banquiers',
+    texte: 'Les banquiers italiens, comme les Médicis de Florence, prêtent de l\'argent aux marchands, aux princes et même aux papes. Le mot « banque » vient de l\'italien banca, le banc où l\'on changeait les monnaies.',
+  },
+  'invention:mecenat': {
+    titre: 'Le mécénat',
+    texte: 'Un mécène est une personne riche qui paie des artistes pour créer. Laurent de Médicis, à Florence, a soutenu de nombreux artistes. Le mot vient de Mécène, un ami de l\'empereur romain Auguste.',
+  },
+  'invention:caravelle': {
+    titre: 'La caravelle',
+    texte: 'La caravelle est un navire léger et rapide, capable de naviguer contre le vent. Les Portugais longent l\'Afrique sur des caravelles, et deux des trois navires de Christophe Colomb, en 1492, en sont : la Niña et la Pinta.',
+  },
+  'invention:nouvellesCultures': {
+    titre: 'Des plantes venues d\'Amérique',
+    texte: 'Après 1492, maïs, pomme de terre, tomate, haricot et cacao arrivent d\'Amérique en Europe. Il faudra du temps pour que la pomme de terre soit vraiment adoptée, mais elle finira par nourrir des millions de gens.',
+  },
+  'invention:humanisme': {
+    titre: 'L\'humanisme',
+    texte: 'Les humanistes, comme Érasme, étudient les textes grecs et latins et placent l\'être humain au centre de leur réflexion. Ils pensent que l\'éducation peut rendre les gens meilleurs.',
+  },
+  'invention:anatomie': {
+    titre: 'L\'anatomie',
+    texte: 'En 1543, le médecin André Vésale publie un grand livre d\'anatomie illustré, fondé sur l\'observation du corps humain. Léonard de Vinci, lui, a rempli des carnets de dessins du corps.',
+  },
+  'invention:lunette': {
+    titre: 'La lunette de Galilée',
+    texte: 'En 1609 et 1610, Galilée tourne sa lunette vers le ciel : il découvre les montagnes de la Lune et quatre satellites de Jupiter. Ses observations soutiennent l\'idée que la Terre tourne autour du Soleil.',
+  },
+  'evenement:peintre': {
+    titre: 'Les ateliers d\'artistes',
+    texte: 'À la Renaissance, un jeune artiste apprenait dans l\'atelier d\'un maître. Léonard de Vinci a ainsi été l\'apprenti du peintre et sculpteur Verrocchio, à Florence.',
+  },
+  'evenement:plantes': {
+    titre: 'Les échanges entre continents',
+    texte: 'Les voyages entre l\'Europe et l\'Amérique ont fait passer des plantes, des animaux, mais aussi des maladies d\'un continent à l\'autre. On appelle cela l\'échange colombien.',
+  },
+  'evenement:incendie': {
+    titre: 'Le feu dans les villes',
+    texte: 'Dans les villes aux maisons serrées, souvent en bois, un incendie pouvait détruire des quartiers entiers. Les œuvres d\'art aussi en étaient victimes.',
+  },
+  'evenement:heritage': {
+    titre: 'Les fortunes de la Renaissance',
+    texte: 'Certaines familles de marchands et de banquiers, comme les Fugger en Allemagne, étaient plus riches que des rois. Jakob Fugger a même fait construire des logements pour les pauvres à Augsbourg, qui existent encore.',
+  },
 };
