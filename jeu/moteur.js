@@ -118,7 +118,7 @@ export function inventionVisible(e, id) {
 export function effets(e) {
   const M = {
     multi: {}, multiMetier: {}, multiBatiment: {}, clic: 1, feu: 1, logementHutte: 0, cap: {}, conso: 1,
-    caravaneDuree: 1, caravaneGain: 0, multiTout: 0,
+    caravaneDuree: 1, caravaneGain: 0, multiTout: 0, fumees: 0, caravanes: 0,
   };
   const appliquer = (eff, fois = 1) => {
     if (!eff) return;
@@ -133,6 +133,8 @@ export function effets(e) {
     if (eff.caravaneDuree) M.caravaneDuree *= eff.caravaneDuree;
     if (eff.caravaneGain) M.caravaneGain += eff.caravaneGain;
     if (eff.multiTout) M.multiTout += eff.multiTout * fois;
+    if (eff.fumees) M.fumees += eff.fumees * fois;
+    if (eff.caravanes) M.caravanes += eff.caravanes * fois;
   };
   for (const id of Object.keys(e.inventions)) appliquer(INVENTIONS[id]?.effet);
   for (const [id, n] of Object.entries(e.chantiers)) if (n >= TRANCHES) appliquer(CHANTIERS[id].effet);
@@ -178,6 +180,9 @@ export function taux(e, M = effets(e)) {
   for (const [id, b] of Object.entries(BATIMENTS)) {
     const n = e.batiments[id];
     if (!n || !b.effet.produit) continue;
+    // Une usine (ou une ferme mécanisée) s'arrête si son combustible manque.
+    if (Object.keys(b.effet.consomme || {}).some((c) => e.res[c] <= 0)) continue;
+    for (const [res, v] of Object.entries(b.effet.consomme || {})) ajouter(conso, res, v * n);
     for (const [res, v] of Object.entries(b.effet.produit)) ajouter(prod, res, v * n * (1 + (M.multiBatiment[id] || 0)) * multiRes(res));
   }
   ajouter(conso, 'nourriture', e.habitants * POPULATION.consommation * M.conso);
@@ -323,7 +328,7 @@ export function contribuer(e, id) {
   return true;
 }
 
-export const placesCaravanes = (e) => (e.debloque.caravanes ? 1 + e.batiments.relais + e.batiments.port : 0);
+export const placesCaravanes = (e, M = effets(e)) => (e.debloque.caravanes ? 1 + M.caravanes : 0);
 // Après la caravelle, les caravanes deviennent des expéditions maritimes, avec deux routes.
 export const coutCaravaneActuel = (e) => (e.debloque.expeditions ? EXPEDITIONS.cout : CARAVANE.cout);
 
@@ -351,6 +356,13 @@ export function commanderOeuvre(e, id) {
   e.commandeFin = e.temps + c.bonus.secondes;
   noter(e, `Mécénat : ${c.nom.toLowerCase()} est achevée. ${c.texte}`, 'chantier');
   return true;
+}
+
+// Fumées des usines (moins les parcs) : elles ralentissent les naissances.
+export const FUMEE_RALENTIT = 0.08; // par usine non compensée
+export function fumees(e, M = effets(e)) { return Math.max(0, M.fumees); }
+export function vitesseNaissances(e, M = effets(e)) {
+  return Math.max(0, 1 + (M.multi.naissances || 0)) / (1 + FUMEE_RALENTIT * fumees(e, M));
 }
 
 // --------------------------------------------------------------- Événements
@@ -494,7 +506,7 @@ export function tick(e, dt, horsLigne = false) {
   // Naissances
   const pause = e.pauseNaissances && e.temps < e.pauseNaissances;
   if (!pause && e.habitants < logement(e, M) && e.feu > 0 && e.res.nourriture >= POPULATION.coutNaissance) {
-    e.naissance += dt / POPULATION.naissanceSecondes;
+    e.naissance += (dt * vitesseNaissances(e, M)) / POPULATION.naissanceSecondes;
     while (e.naissance >= 1 && e.habitants < logement(e, M) && e.res.nourriture >= POPULATION.coutNaissance) {
       e.naissance -= 1;
       e.habitants += 1;

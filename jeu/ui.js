@@ -149,7 +149,7 @@ function pointsOnglets(Mx) {
   p.inventer = Object.keys(INVENTIONS).some((id) => M.inventionVisible(e, id) && M.peutPayer(e, INVENTIONS[id].cout));
   p.tribu = M.libres(e) > 0;
   p.jalons = M.epoqueTerminee(e) && M.prochaineEpoque(e) && !M.prochaineEpoque(e).bientot;
-  p.projets = (e.debloque.caravanes && e.caravanes.length < M.placesCaravanes(e) && M.peutPayer(e, CARAVANE.cout))
+  p.projets = (e.debloque.caravanes && e.caravanes.length < M.placesCaravanes(e) && M.peutPayer(e, M.coutCaravaneActuel(e)))
     || Object.keys(CHANTIERS).some((id) => M.estVisible(e, 'chantier', id) && e.chantiers[id] < TRANCHES && M.peutPayer(e, M.coutTranche(id)));
   return p;
 }
@@ -189,6 +189,11 @@ function rendreRessources(Mx) {
     `<span>${M.libres(e) ? `<b>${M.libres(e)}</b> sans métier` : 'tous au travail'}</span>`,
   ];
   if (e.epoque < 1 || e.feu < FEU.max * 0.5) parts.push(`🔥 feu <span class="jauge-feu"><i style="width:${e.feu}%"></i></span>${e.feu <= 0 ? ' <span class="alerte">éteint !</span>' : ''}`);
+  if (e.batiments.usine || e.batiments.parc) {
+    const f = M.fumees(e, Mx);
+    parts.push(f > 0 ? `<span class="alerte" title="Les fumées ralentissent les naissances ; les parcs les effacent.">🏭 fumées : naissances −${Math.round((1 - 1 / (1 + M.FUMEE_RALENTIT * f)) * 100)} %</span>` : '<span>🌳 air pur</span>');
+  }
+  if (e.batiments.usine && e.res.charbon <= 0) parts.push('<span class="alerte">Plus de charbon : usines arrêtées</span>');
   if (famine) parts.push('<span class="alerte">Famine : plus de naissances</span>');
   else if (e.habitants >= loge) parts.push('<span>plus de place</span>');
   $('#tribu-resume').innerHTML = parts.join('');
@@ -261,6 +266,8 @@ function conseil(Mx) {
   if (e.feu < 25 && !e.metiers.gardien) return 'Le feu faiblit ! Alimentez-le avec du bois, sinon plus aucune naissance.';
   if (!e.inventions.outils) return 'Avec 10 bois, inventez les Outils de pierre (onglet Inventer).';
   if (M.libres(e) > 0) return `${M.libres(e)} habitant${M.libres(e) > 1 ? 's' : ''} sans métier : donnez-leur un travail dans l'onglet Tribu.`;
+  if (e.batiments.usine && e.res.charbon <= 0) return 'Les usines sont arrêtées faute de charbon : ajoutez des mineurs de charbon (onglet Tribu).';
+  if (M.fumees(e, Mx) >= 3) return 'Les fumées des usines ralentissent les naissances : bâtissez des parcs (onglet Bâtir).';
   if (e.habitants >= loge) return 'Plus de place pour de nouveaux habitants : construisez une hutte (onglet Bâtir).';
   if (M.epoqueTerminee(e) && M.prochaineEpoque(e) && !M.prochaineEpoque(e).bientot) return 'Tous les jalons sont atteints : le Grand Bond vous attend dans l\'onglet Jalons !';
   return null;

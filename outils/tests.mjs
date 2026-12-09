@@ -196,6 +196,19 @@ test('Renaissance : expéditions et mécénat', () => {
   assert.equal(M.commanderOeuvre(e, 'fresque'), false, 'une œuvre à la fois');
 });
 
+test('Révolution industrielle : usines au charbon et fumées', () => {
+  const e = M.etatInitial();
+  e.epoque = 4; e.batiments.usine = 2; e.res.charbon = 50;
+  assert.ok(M.taux(e).prod.fer > 2, 'les usines produisent');
+  assert.ok(M.taux(e).conso.charbon >= 1, 'et brûlent du charbon');
+  const lent = M.vitesseNaissances(e);
+  assert.ok(lent < 1, 'les fumées ralentissent les naissances');
+  e.batiments.parc = 1;
+  assert.equal(M.vitesseNaissances(e), 1, 'un parc efface les fumées');
+  e.res.charbon = 0;
+  assert.ok(!(M.taux(e).prod.fer > 0), 'sans charbon, les usines s\'arrêtent');
+});
+
 const D = await import('../jeu/donnees.js');
 const { FICHES } = await import('../jeu/histoire.js');
 test('une fiche d\'histoire pour chaque époque, bâtiment, invention et événement', () => {

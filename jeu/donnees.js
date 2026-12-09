@@ -1,4 +1,4 @@
-// Données de jeu de L'Atelier des époques (Préhistoire, Antiquité, Moyen Âge, Renaissance).
+// Données de jeu de L'Atelier des époques (Préhistoire, Antiquité, Moyen Âge, Renaissance, Révolution industrielle).
 // Tout l'équilibrage se règle ici, sans toucher au moteur. Les nombres sont par seconde.
 
 export const EPOQUES = [
@@ -6,7 +6,8 @@ export const EPOQUES = [
   { id: 1, nom: 'Antiquité', resume: 'L\'écriture, le bronze et les premiers grands chantiers.' },
   { id: 2, nom: 'Moyen Âge', resume: 'Le fer, les moulins, les caravanes et les cathédrales.' },
   { id: 3, nom: 'Renaissance', resume: 'L\'imprimerie, les artistes, les mécènes et les navires vers des terres lointaines.' },
-  { id: 4, nom: 'Révolution industrielle', resume: 'Bientôt…', bientot: true },
+  { id: 4, nom: 'Révolution industrielle', resume: 'Le charbon, la vapeur, les usines et les chemins de fer.' },
+  { id: 5, nom: 'Ère électrique', resume: 'Bientôt…', bientot: true },
 ];
 
 export const RESSOURCES = {
@@ -18,6 +19,7 @@ export const RESSOURCES = {
   fer: { nom: 'Fer', icone: '⚙️', cap: 60, cache: true },
   or: { nom: 'Or', icone: '🪙', cap: 150, cache: true },
   oeuvres: { nom: 'Œuvres d\'art', icone: '🎨', cap: 60, cache: true },
+  charbon: { nom: 'Charbon', icone: '⚫', cap: 200, cache: true },
 };
 
 // Population
@@ -49,6 +51,9 @@ export const METIERS = {
   copiste: { nom: 'Moine copiste', icone: '📖', produit: { savoir: 0.8 }, cache: true, texte: 'Recopie les livres anciens.' },
   artiste: { nom: 'Artiste', icone: '🎨', produit: { oeuvres: 0.1 }, consomme: { or: 0.05 }, cache: true, texte: 'Peint et sculpte, payé en or.' },
   imprimeur: { nom: 'Imprimeur', icone: '🖨️', produit: { savoir: 1.6 }, consomme: { bois: 0.1 }, cache: true, texte: 'Imprime des livres, sur du papier.' },
+  houilleur: { nom: 'Mineur de charbon', icone: '⚒️', produit: { charbon: 0.6 }, cache: true, texte: 'Extrait le charbon des mines.' },
+  ouvrier: { nom: 'Ouvrier', icone: '👷', produit: { fer: 0.5, pierre: 0.8 }, consomme: { charbon: 0.08 }, cache: true, texte: 'Travaille à la fonderie et à la briqueterie.' },
+  ingenieur: { nom: 'Ingénieur', icone: '📐', produit: { savoir: 2.4 }, consomme: { charbon: 0.05 }, cache: true, texte: 'Invente et perfectionne les machines.' },
   navigateur: { nom: 'Navigateur', icone: '🧭', produit: { or: 0.16 }, consomme: { nourriture: 0.1 }, cache: true, texte: 'Commerce par la mer.' },
 };
 
@@ -93,6 +98,19 @@ export const BATIMENTS = {
     depuis: { moulin: { bois: 250, oeuvres: 5 } } },
   port: { nom: 'Port', icone: '⚓', epoque: 3, cout: { bois: 900, pierre: 400, or: 150 }, facteur: 1.5, effet: { caravanes: 1, cap: { or: 200 } }, cache: true, texte: '+1 navire en mer à la fois et +200 d\'or conservé.',
     depuis: { relais: { bois: 300, oeuvres: 8 } } },
+  // Révolution industrielle : les usines brûlent du charbon (arrêtées s'il manque) et font des fumées.
+  immeubleOuvrier: { nom: 'Immeuble ouvrier', icone: '🏢', epoque: 4, cout: { pierre: 1800, fer: 250, charbon: 80 }, facteur: 1.2, effet: { logement: 15, fumees: 0.3 }, cache: true, texte: '+15 places.',
+    depuis: { maisonBourgeoise: { pierre: 500, charbon: 30 } } },
+  docks: { nom: 'Docks', icone: '🏗️', epoque: 4, cout: { pierre: 1500, fer: 300, charbon: 100 }, facteur: 1.3, effet: { cap: { nourriture: 1500, bois: 1500, pierre: 1500, fer: 800, bronze: 300, or: 800, oeuvres: 200, charbon: 600 } }, cache: true, texte: '+1 500 de stock (+600 de charbon).',
+    depuis: { comptoir: { pierre: 400, charbon: 40 } } },
+  ecole: { nom: 'École', icone: '🏫', epoque: 4, cout: { pierre: 1600, bois: 800, charbon: 60 }, facteur: 1.35, effet: { cap: { savoir: 2500 }, multi: { savoir: 0.1 } }, cache: true, texte: '+2 500 de savoir conservé et +10 % de savoir.',
+    depuis: { imprimerie: { pierre: 400, charbon: 30 } } },
+  fermeMecanisee: { nom: 'Ferme mécanisée', icone: '🚜', epoque: 4, cout: { bois: 1200, fer: 200, charbon: 60 }, facteur: 1.28, effet: { produit: { nourriture: 7 }, consomme: { charbon: 0.1 } }, cache: true, texte: '+7 nourriture par seconde (brûle 0,1 charbon/s).',
+    depuis: { domaine: { fer: 80, charbon: 30 } } },
+  gare: { nom: 'Gare', icone: '🚂', epoque: 4, cout: { pierre: 2000, fer: 500, charbon: 150 }, facteur: 1.5, effet: { caravanes: 1, cap: { or: 400 }, multi: { or: 0.08 }, fumees: 0.5 }, cache: true, texte: '+1 navire ou convoi à la fois, +400 d\'or conservé et +8 % d\'or.',
+    depuis: { port: { fer: 200, charbon: 60 } } },
+  usine: { nom: 'Usine à vapeur', icone: '🏭', epoque: 4, cout: { pierre: 1200, fer: 300, charbon: 50 }, facteur: 1.3, effet: { produit: { fer: 1.2, bois: 2.5, pierre: 2.5 }, consomme: { charbon: 0.5 }, fumees: 1 }, cache: true, texte: 'Fer +1,2, bois et pierre +2,5 par seconde. Brûle 0,5 charbon/s : sans charbon, elle s\'arrête.' },
+  parc: { nom: 'Parc', icone: '🌳', epoque: 4, cout: { bois: 600, pierre: 300 }, facteur: 1.25, effet: { fumees: -2.5 }, cache: true, texte: 'Efface les fumées de 2,5 usines.' },
 };
 
 // Inventions. « requis » : inventions nécessaires. « epoque » : époque à partir de laquelle on la voit.
@@ -139,6 +157,17 @@ export const INVENTIONS = {
   humanisme: { nom: 'L\'humanisme', epoque: 3, requis: ['imprimerieInv'], cout: { savoir: 6750, oeuvres: 120 }, effet: { multi: { savoir: 0.4 } }, texte: 'Savoir +40 %.' },
   anatomie: { nom: 'L\'anatomie', epoque: 3, requis: ['perspective'], cout: { savoir: 5250, oeuvres: 90 }, effet: { conso: 0.85 }, texte: 'On soigne mieux : les habitants mangent 15 % de moins.' },
   lunette: { nom: 'La lunette astronomique', epoque: 3, requis: ['humanisme', 'caravelle'], cout: { savoir: 9000, fer: 600, or: 750 }, effet: { multi: { savoir: 0.3 }, debloque: ['chantier:coupole'] }, texte: 'Savoir +30 %. Le chantier de la Grande Coupole peut commencer.' },
+  // Révolution industrielle
+  houille: { nom: 'Les mines de houille', epoque: 4, cout: { savoir: 9000, fer: 800 }, effet: { debloque: ['houilleur', 'res:charbon'] }, texte: 'Les mineurs de charbon extraient la houille.' },
+  machineVapeur: { nom: 'La machine à vapeur', epoque: 4, requis: ['houille'], cout: { savoir: 11000, fer: 1200, charbon: 300 }, effet: { debloque: ['usine', 'ouvrier', 'parc'] }, texte: 'On peut bâtir des usines à vapeur (et des parcs contre les fumées). Les ouvriers y travaillent.' },
+  filature: { nom: 'La filature mécanique', epoque: 4, requis: ['machineVapeur'], cout: { savoir: 12000, charbon: 600 }, effet: { multiBatiment: { usine: 0.4 } }, texte: 'Usines +40 %.' },
+  cheminFer: { nom: 'Le chemin de fer', epoque: 4, requis: ['machineVapeur'], cout: { fer: 3000, charbon: 800, savoir: 12000 }, effet: { debloque: ['gare'], caravaneDuree: 0.8 }, texte: 'On peut bâtir des gares. Navires et convois reviennent 20 % plus vite.' },
+  urbanisme: { nom: 'L\'urbanisme', epoque: 4, requis: ['houille'], cout: { savoir: 10000, pierre: 4000 }, effet: { debloque: ['immeubleOuvrier', 'docks'] }, texte: 'On peut bâtir des immeubles ouvriers et des docks.' },
+  engrais: { nom: 'Les engrais', epoque: 4, requis: ['houille'], cout: { savoir: 11000, nourriture: 6000 }, effet: { debloque: ['fermeMecanisee'], multi: { nourriture: 0.25 } }, texte: 'Nourriture +25 %. On peut bâtir des fermes mécanisées.' },
+  ecoleInv: { nom: 'L\'école pour tous', epoque: 4, requis: ['urbanisme'], cout: { savoir: 14000, or: 1500 }, effet: { debloque: ['ecole', 'ingenieur'] }, texte: 'On peut bâtir des écoles. Les ingénieurs produisent beaucoup de savoir.' },
+  vaccin: { nom: 'La vaccination', epoque: 4, requis: ['ecoleInv'], cout: { savoir: 16000, nourriture: 8000 }, effet: { conso: 0.9, multi: { naissances: 0.3 } }, texte: 'Les habitants mangent 10 % de moins et les naissances vont 30 % plus vite.' },
+  acier: { nom: 'L\'acier', epoque: 4, requis: ['filature'], cout: { savoir: 16000, fer: 5000, charbon: 1500 }, effet: { multi: { fer: 0.4, pierre: 0.2 } }, texte: 'Fer +40 % et pierre +20 %.' },
+  telegraphe: { nom: 'Le télégraphe', epoque: 4, requis: ['cheminFer', 'ecoleInv'], cout: { savoir: 20000, fer: 3000, or: 2000 }, effet: { multi: { savoir: 0.3, or: 0.2 }, debloque: ['chantier:exposition'] }, texte: 'Savoir +30 %, or +20 %. Le chantier de l\'Exposition universelle peut commencer.' },
 };
 
 // Grands chantiers : payés en 10 tranches, ils donnent un bonus permanent une fois achevés.
@@ -146,6 +175,7 @@ export const CHANTIERS = {
   jardins: { nom: 'Les Jardins en terrasses', epoque: 1, cout: { pierre: 720, bois: 720, nourriture: 720 }, effet: { multi: { nourriture: 0.3 } }, texte: 'Nourriture +30 %.' },
   phare: { nom: 'Le Grand Phare', epoque: 1, cout: { pierre: 960, bronze: 140, savoir: 285 }, effet: { multi: { savoir: 0.25 }, cap: { savoir: 200 } }, texte: 'Savoir +25 % et +200 de savoir conservé.' },
   cathedrale: { nom: 'La Cathédrale', epoque: 2, cache: true, cout: { pierre: 1920, fer: 160, or: 240 }, effet: { multiTout: 0.15 }, texte: 'Toute la production +15 %.' },
+  exposition: { nom: 'L\'Exposition universelle', epoque: 4, cache: true, cout: { fer: 4000, pierre: 6000, charbon: 1200, or: 2500 }, effet: { multiTout: 0.25 }, texte: 'Toute la production +25 %.' },
   coupole: { nom: 'La Grande Coupole', epoque: 3, cache: true, cout: { pierre: 6000, oeuvres: 400, or: 1500 }, effet: { multiTout: 0.2 }, texte: 'Toute la production +20 %.' },
 };
 export const TRANCHES = 10;
@@ -205,6 +235,14 @@ export const JALONS = [
   { epoque: 3, nom: 'Vers des terres lointaines', type: 'expeditions', n: 12 },
   { epoque: 3, nom: 'La Grande Coupole', type: 'chantier', id: 'coupole' },
   { epoque: 3, nom: 'Regarder le ciel', type: 'invention', id: 'lunette' },
+
+  { epoque: 4, nom: 'Une ville industrielle', type: 'habitants', n: 190 },
+  { epoque: 4, nom: 'La force de la vapeur', type: 'invention', id: 'machineVapeur' },
+  { epoque: 4, nom: 'Le pays noir', type: 'cumul', res: 'charbon', n: 40000 },
+  { epoque: 4, nom: 'Des cheminées partout', type: 'batiment', id: 'usine', n: 6 },
+  { epoque: 4, nom: 'Le train arrive', type: 'batiment', id: 'gare', n: 2 },
+  { epoque: 4, nom: 'L\'Exposition universelle', type: 'chantier', id: 'exposition' },
+  { epoque: 4, nom: 'Les nouvelles vont vite', type: 'invention', id: 'telegraphe' },
 ];
 
 // Événements : de temps en temps, un choix à faire, ou un coup du sort (bonus ou malus) à encaisser.
@@ -319,6 +357,32 @@ export const EVENEMENTS = [
     id: 'heritage', icone: '💰', epoque: 3, titre: 'Un riche marchand lègue sa fortune',
     texte: 'Sans enfant, il laisse tout à la ville qui l\'a vu réussir.',
     effet: { gain: { or: 200 } },
+  },
+  // Révolution industrielle
+  {
+    id: 'greve', icone: '✊', epoque: 4, titre: 'Les ouvriers se mettent en grève',
+    texte: 'Journées de 14 heures, salaires trop bas : les ouvriers arrêtent le travail.',
+    choix: [
+      { texte: 'Augmenter les salaires', effet: { gain: { or: -400 }, bonusTemps: { res: 'fer', multi: 0.3, secondes: 240 } }, resultat: '−400 or, mais les ouvriers reprennent avec ardeur : fer +30 % pendant 4 minutes.' },
+      { texte: 'Attendre', effet: { bonusTemps: { res: 'fer', multi: -0.5, secondes: 180 } }, resultat: 'Fer −50 % pendant 3 minutes, le temps que la grève s\'essouffle.' },
+    ],
+  },
+  {
+    id: 'grisou', icone: '💥', epoque: 4, titre: 'Coup de grisou à la mine',
+    texte: 'Un gaz explosif s\'enflamme au fond d\'une galerie.',
+    effet: { perte: { charbon: 0.4 }, bonusTemps: { res: 'charbon', multi: -0.5, secondes: 120 } },
+    parade: { batiments: ['ecole'], texte: 'Des ingénieurs formés à l\'école avaient installé une lampe de sûreté : dégâts réduits de moitié.' },
+  },
+  {
+    id: 'cholera', icone: '🤒', epoque: 4, titre: 'Le choléra dans les quartiers ouvriers',
+    texte: 'L\'eau sale des quartiers trop serrés répand la maladie.',
+    effet: { pauseNaissances: 150 },
+    parade: { batiments: ['parc'], texte: 'Les parcs et l\'air plus sain limitent la maladie : la pause dure deux fois moins longtemps.' },
+  },
+  {
+    id: 'brevet', icone: '💡', epoque: 4, titre: 'Un inventeur dépose un brevet',
+    texte: 'Une machine plus économe en charbon : on se l\'arrache.',
+    effet: { gain: { savoir: 1500, charbon: 150 } },
   },
 ];
 export const EVENEMENT_INTERVALLE = [240, 420]; // secondes entre deux événements
