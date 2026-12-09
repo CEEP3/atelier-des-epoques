@@ -156,10 +156,10 @@ export const JALONS = [
   { epoque: 2, nom: 'Le savoir partagé', type: 'invention', id: 'universites' },
 ];
 
-// Événements : de temps en temps, un choix à faire.
+// Événements : de temps en temps, un choix à faire, ou un coup du sort (bonus ou malus) à encaisser.
 export const EVENEMENTS = [
   {
-    id: 'comete', epoque: 0, titre: 'Une comète traverse le ciel',
+    id: 'comete', icone: '☄️', epoque: 0, titre: 'Une comète traverse le ciel',
     texte: 'La tribu est fascinée par cette lumière qui file dans la nuit.',
     choix: [
       { texte: 'L\'observer toute la nuit', effet: { gain: { savoir: 15 } }, resultat: '+15 savoir : les anciens en tirent une légende.' },
@@ -167,7 +167,7 @@ export const EVENEMENTS = [
     ],
   },
   {
-    id: 'voyageur', epoque: 0, titre: 'Un voyageur s\'approche du feu',
+    id: 'voyageur', icone: '🧳', epoque: 0, titre: 'Un voyageur s\'approche du feu',
     texte: 'Il porte un sac de pierres taillées et a l\'air affamé.',
     choix: [
       { texte: 'Partager le repas', effet: { gain: { nourriture: -10, pierre: 25 } }, resultat: '−10 nourriture, +25 pierre.' },
@@ -175,7 +175,7 @@ export const EVENEMENTS = [
     ],
   },
   {
-    id: 'crue', epoque: 1, titre: 'Le fleuve sort de son lit',
+    id: 'crue', icone: '🌊', epoque: 1, titre: 'Le fleuve sort de son lit',
     texte: 'Les champs sont inondés, mais la terre sera plus fertile ensuite.',
     choix: [
       { texte: 'Sauver les récoltes', effet: { gain: { nourriture: -40, bois: -20 } }, resultat: '−40 nourriture et −20 bois, mais les réserves sont à l\'abri.' },
@@ -183,7 +183,7 @@ export const EVENEMENTS = [
     ],
   },
   {
-    id: 'philosophe', epoque: 1, titre: 'Un débat enflammé sur la place',
+    id: 'philosophe', icone: '🏛️', epoque: 1, titre: 'Un débat enflammé sur la place',
     texte: 'Deux penseurs s\'affrontent devant la foule.',
     choix: [
       { texte: 'Écouter jusqu\'au bout', effet: { gain: { savoir: 60 } }, resultat: '+60 savoir.' },
@@ -191,7 +191,7 @@ export const EVENEMENTS = [
     ],
   },
   {
-    id: 'foire', epoque: 2, titre: 'Une grande foire s\'installe',
+    id: 'foire', icone: '🎪', epoque: 2, titre: 'Une grande foire s\'installe',
     texte: 'Marchands et jongleurs arrivent de tout le royaume.',
     choix: [
       { texte: 'Vendre nos surplus', effet: { gain: { nourriture: -80, or: 40 } }, resultat: '−80 nourriture, +40 or.' },
@@ -199,12 +199,47 @@ export const EVENEMENTS = [
     ],
   },
   {
-    id: 'manuscrit', epoque: 2, titre: 'Un manuscrit oublié',
+    id: 'manuscrit', icone: '📜', epoque: 2, titre: 'Un manuscrit oublié',
     texte: 'Des moines découvrent un vieux texte au fond d\'une crypte.',
     choix: [
       { texte: 'Le recopier', effet: { gain: { savoir: 150 } }, resultat: '+150 savoir.' },
       { texte: 'Le vendre à un riche seigneur', effet: { gain: { or: 50 } }, resultat: '+50 or.' },
     ],
+  },
+  // Événements subis (sans choix) : l'effet s'applique tout de suite. Une « parade » (bâtiment ou métier)
+  // réduit les malus de moitié.
+  {
+    id: 'cueillette', icone: '🫐', epoque: 0, titre: 'Une cueillette abondante',
+    texte: 'Les buissons croulent sous les baies cette saison.',
+    effet: { bonusTemps: { res: 'nourriture', multi: 0.3, secondes: 180 } },
+  },
+  {
+    id: 'orage', icone: '⛈️', epoque: 0, titre: 'Un orage sur le camp',
+    texte: 'La pluie a trempé une partie du bois entassé près des huttes.',
+    effet: { perte: { bois: 0.25 } },
+    parade: { metier: 'gardien', texte: 'Un gardien du feu fait sécher le bois : perte réduite de moitié.' },
+  },
+  {
+    id: 'famine', icone: '🥀', epoque: 1, titre: 'La sécheresse frappe les champs',
+    texte: 'Pas une goutte de pluie depuis des semaines : les récoltes sont maigres.',
+    effet: { bonusTemps: { res: 'nourriture', multi: -0.2, secondes: 180 } },
+    parade: { batiments: ['entrepot', 'halle'], texte: 'Les réserves d\'un entrepôt amortissent la disette : malus réduit de moitié.' },
+  },
+  {
+    id: 'fete', icone: '🎉', epoque: 1, titre: 'La fête des moissons',
+    texte: 'Musique, danses et banquets : toute la cité reprend des forces.',
+    effet: { bonusTemps: { res: 'tout', multi: 0.15, secondes: 120 } },
+  },
+  {
+    id: 'epidemie', icone: '🤒', epoque: 2, titre: 'Une épidémie se répand',
+    texte: 'Une fièvre gagne les rues étroites du bourg. On évite de se rassembler.',
+    effet: { pauseNaissances: 120 },
+    parade: { metier: 'copiste', texte: 'Les moines soignent les malades : la pause dure deux fois moins longtemps.' },
+  },
+  {
+    id: 'filon', icone: '⛏️', epoque: 2, titre: 'Un filon de fer découvert',
+    texte: 'En creusant un puits, des paysans tombent sur une veine de minerai.',
+    effet: { gain: { fer: 40 } },
   },
 ];
 export const EVENEMENT_INTERVALLE = [240, 420]; // secondes entre deux événements
