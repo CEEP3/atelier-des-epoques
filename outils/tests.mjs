@@ -243,6 +243,19 @@ test('Ère spatiale : le lancement attend les 4 étages, puis nouvelle ère avec
   assert.ok(Math.abs(M.effets(n).multiTout - 0.35) < 1e-9, '+5 % par Relique');
 });
 
+test('Variantes de nouvelle ère', () => {
+  const e = M.etatInitial();
+  e.chantiers.lancement = 10; e.habitants = 250;
+  assert.equal(M.nouvelleEre(e, 'inconnue'), null);
+  const n = M.nouvelleEre(e, 'hiver');
+  assert.equal(n.variante, 'hiver');
+  assert.equal(M.effets(n).feu, 2, 'le feu s\'éteint plus vite');
+  n.chantiers.lancement = 10; n.habitants = 250;
+  assert.equal(M.reliquesGagnees(n), 3 + 2 + 1, 'Relique en plus pour une variante dure');
+  const c = M.charger(M.serialiser(M.etatInitial()));
+  assert.equal(c.variante, 'classique');
+});
+
 const D = await import('../jeu/donnees.js');
 const { FICHES } = await import('../jeu/histoire.js');
 test('une fiche d\'histoire pour chaque époque, bâtiment, invention et événement', () => {

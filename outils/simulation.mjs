@@ -14,6 +14,7 @@ const sortieIdx = process.argv.indexOf('--sortie');
 const SORTIE = sortieIdx > 0 ? process.argv[sortieIdx + 1] : null;
 
 const e = M.etatInitial();
+if (process.env.VARIANTE) e.variante = process.env.VARIANTE; // essai d'une variante sans Relique (cas le plus dur)
 const fmt = (s) => `${Math.floor(s / 60)} min ${String(Math.floor(s % 60)).padStart(2, '0')} s`;
 const jalonsVus = new Set();
 const epoques = [];

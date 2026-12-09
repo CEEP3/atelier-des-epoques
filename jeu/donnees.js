@@ -198,14 +198,14 @@ export const INVENTIONS = {
   lunette: { nom: 'La lunette astronomique', epoque: 3, requis: ['humanisme', 'caravelle'], cout: { savoir: 9000, fer: 600, or: 750 }, effet: { multi: { savoir: 0.3 }, debloque: ['chantier:coupole'] }, texte: 'Savoir +30 %. Le chantier de la Grande Coupole peut commencer.' },
   // Révolution industrielle
   houille: { nom: 'Les mines de houille', epoque: 4, cout: { savoir: 9000, fer: 800 }, effet: { debloque: ['houilleur', 'res:charbon'] }, texte: 'Les mineurs de charbon extraient la houille.' },
-  machineVapeur: { nom: 'La machine à vapeur', epoque: 4, requis: ['houille'], cout: { savoir: 11000, fer: 1200, charbon: 300 }, effet: { debloque: ['usine', 'ouvrier', 'parc'] }, texte: 'On peut bâtir des usines à vapeur (et des parcs contre les fumées). Les ouvriers y travaillent.' },
-  filature: { nom: 'La filature mécanique', epoque: 4, requis: ['machineVapeur'], cout: { savoir: 12000, charbon: 600 }, effet: { multiBatiment: { usine: 0.4 } }, texte: 'Usines +40 %.' },
-  cheminFer: { nom: 'Le chemin de fer', epoque: 4, requis: ['machineVapeur'], cout: { fer: 3000, charbon: 800, savoir: 12000 }, effet: { debloque: ['gare'], caravaneDuree: 0.8 }, texte: 'On peut bâtir des gares. Navires et convois reviennent 20 % plus vite.' },
+  machineVapeur: { nom: 'La machine à vapeur', epoque: 4, requis: ['houille'], cout: { savoir: 10000, fer: 1200, charbon: 300 }, effet: { debloque: ['usine', 'ouvrier', 'parc'] }, texte: 'On peut bâtir des usines à vapeur (et des parcs contre les fumées). Les ouvriers y travaillent.' },
+  filature: { nom: 'La filature mécanique', epoque: 4, requis: ['machineVapeur'], cout: { savoir: 10000, charbon: 600 }, effet: { multiBatiment: { usine: 0.4 } }, texte: 'Usines +40 %.' },
+  cheminFer: { nom: 'Le chemin de fer', epoque: 4, requis: ['machineVapeur'], cout: { fer: 3000, charbon: 800, savoir: 10000 }, effet: { debloque: ['gare'], caravaneDuree: 0.8 }, texte: 'On peut bâtir des gares. Navires et convois reviennent 20 % plus vite.' },
   urbanisme: { nom: 'L\'urbanisme', epoque: 4, requis: ['houille'], cout: { savoir: 10000, pierre: 4000 }, effet: { debloque: ['immeubleOuvrier', 'docks'] }, texte: 'On peut bâtir des immeubles ouvriers et des docks.' },
-  engrais: { nom: 'Les engrais', epoque: 4, requis: ['houille'], cout: { savoir: 11000, nourriture: 6000 }, effet: { debloque: ['fermeMecanisee'], multi: { nourriture: 0.25 } }, texte: 'Nourriture +25 %. On peut bâtir des fermes mécanisées.' },
-  ecoleInv: { nom: 'L\'école pour tous', epoque: 4, requis: ['urbanisme'], cout: { savoir: 14000, or: 1500 }, effet: { debloque: ['ecole', 'ingenieur'] }, texte: 'On peut bâtir des écoles. Les ingénieurs produisent beaucoup de savoir.' },
+  engrais: { nom: 'Les engrais', epoque: 4, requis: ['houille'], cout: { savoir: 10000, nourriture: 6000 }, effet: { debloque: ['fermeMecanisee'], multi: { nourriture: 0.25 } }, texte: 'Nourriture +25 %. On peut bâtir des fermes mécanisées.' },
+  ecoleInv: { nom: 'L\'école pour tous', epoque: 4, requis: ['urbanisme'], cout: { savoir: 11000, or: 1500 }, effet: { debloque: ['ecole', 'ingenieur'] }, texte: 'On peut bâtir des écoles. Les ingénieurs produisent beaucoup de savoir.' },
   vaccin: { nom: 'La vaccination', epoque: 4, requis: ['ecoleInv'], cout: { savoir: 16000, nourriture: 8000 }, effet: { conso: 0.9, multi: { naissances: 0.3 } }, texte: 'Les habitants mangent 10 % de moins et les naissances vont 30 % plus vite.' },
-  acier: { nom: 'L\'acier', epoque: 4, requis: ['filature'], cout: { savoir: 16000, fer: 5000, charbon: 1500 }, effet: { multi: { fer: 0.4, pierre: 0.2 } }, texte: 'Fer +40 % et pierre +20 %.' },
+  acier: { nom: 'L\'acier', epoque: 4, requis: ['filature'], cout: { savoir: 11000, fer: 5000, charbon: 1500 }, effet: { multi: { fer: 0.4, pierre: 0.2 } }, texte: 'Fer +40 % et pierre +20 %.' },
   telegraphe: { nom: 'Le télégraphe', epoque: 4, requis: ['cheminFer', 'ecoleInv'], cout: { savoir: 20000, fer: 3000, or: 2000 }, effet: { multi: { savoir: 0.3, or: 0.2 }, debloque: ['chantier:exposition'] }, texte: 'Savoir +30 %, or +20 %. Le chantier de l\'Exposition universelle peut commencer.' },
   // Ère électrique
   electricite: { nom: "L'électricité", epoque: 5, cout: { savoir: 30000, fer: 4000, charbon: 2000 }, effet: { debloque: ['centrale', 'electricien', 'reseau'] }, texte: 'On peut bâtir des centrales. Attention : le courant doit couvrir la consommation.' },
@@ -344,6 +344,17 @@ export const JALONS = [
 
 // Les Reliques : après le lancement de la fusée, on recommence une nouvelle ère avec des bonus permanents.
 export const RELIQUES = { base: 3, parCentHabitants: 1, bonus: 0.05 }; // +5 % de toute la production par Relique
+
+// Variantes de partie, au choix au début de chaque nouvelle ère. Les plus dures rapportent des Reliques en plus
+// au prochain lancement de fusée.
+export const VARIANTES = {
+  classique: { nom: 'Classique', icone: '🔥', effet: {}, reliques: 0, texte: 'La partie habituelle.' },
+  marchands: { nom: 'Peuple marchand', icone: '🪙', effet: { multi: { or: 0.5 }, caravanes: 1 }, reliques: 0, texte: 'Or +50 % et une caravane de plus à la fois. Plus facile.' },
+  aride: { nom: 'Terre aride', icone: '🏜️', effet: { multi: { nourriture: -0.3, savoir: 0.2 } }, reliques: 1, texte: 'Nourriture −30 %, mais savoir +20 %. +1 Relique au lancement.' },
+  hiver: { nom: 'Long hiver', icone: '❄️', effet: { feu: 2, multi: { bois: 0.25 } }, reliques: 1, texte: 'Le feu s\'éteint deux fois plus vite, bois +25 %. +1 Relique au lancement.' },
+  savants: { nom: 'Peuple de savants', icone: '📚', effet: { multi: { savoir: 0.4 }, conso: 1.25 }, reliques: 1, texte: 'Savoir +40 %, mais les habitants mangent 25 % de plus. +1 Relique au lancement.' },
+  epreuve: { nom: 'Grande épreuve', icone: '⚔️', effet: { multiTout: -0.2, feu: 1.5 }, reliques: 3, texte: 'Toute la production −20 % et feu plus fragile. +3 Reliques au lancement.' },
+};
 
 // Événements : de temps en temps, un choix à faire, ou un coup du sort (bonus ou malus) à encaisser.
 export const EVENEMENTS = [

@@ -3,7 +3,7 @@
 
 import {
   EPOQUES, RESSOURCES, POPULATION, FEU, CLIC, METIERS, BATIMENTS, INVENTIONS, CHANTIERS, TRANCHES,
-  CARAVANE, EXPEDITIONS, MECENAT, RELIQUES, JALONS, EVENEMENTS, EVENEMENT_INTERVALLE,
+  CARAVANE, EXPEDITIONS, MECENAT, RELIQUES, VARIANTES, JALONS, EVENEMENTS, EVENEMENT_INTERVALLE,
 } from './donnees.js';
 
 export const VERSION = 1;
@@ -38,6 +38,7 @@ export function etatInitial() {
     automate: false,
     reliques: 0,
     ere: 1,
+    variante: 'classique',
     pauseNaissances: 0,
     prochainEvenement: 150,
     journal: [],
@@ -154,6 +155,7 @@ export function effets(e) {
   }
   for (const [id, n] of Object.entries(e.metiers)) if (n && METIERS[id]?.courant) M.courantProd += METIERS[id].courant * n;
   M.multiTout += RELIQUES.bonus * (e.reliques || 0);
+  if (e.variante && VARIANTES[e.variante]) appliquer(VARIANTES[e.variante].effet);
   return M;
 }
 
@@ -613,15 +615,16 @@ export function rattraper(e, secondes) {
 
 // --------------------------------------------------------------- Nouvelle ère (après le lancement)
 export const fuseeLancee = (e) => e.chantiers.lancement >= TRANCHES;
-export const reliquesGagnees = (e) => RELIQUES.base + Math.floor(e.habitants / 100) * RELIQUES.parCentHabitants;
+export const reliquesGagnees = (e) => RELIQUES.base + Math.floor(e.habitants / 100) * RELIQUES.parCentHabitants + (VARIANTES[e.variante]?.reliques || 0);
 // On recommence à la Préhistoire, avec les Reliques (bonus permanents) ; le carnet d'histoire est gardé.
-export function nouvelleEre(e) {
-  if (!fuseeLancee(e)) return null;
+export function nouvelleEre(e, variante = 'classique') {
+  if (!fuseeLancee(e) || !VARIANTES[variante]) return null;
   const n = etatInitial();
+  n.variante = variante;
   n.reliques = (e.reliques || 0) + reliquesGagnees(e);
   n.ere = (e.ere || 1) + 1;
   n.fiches = e.fiches || {};
-  noter(n, `Une nouvelle ère commence (ère n°${n.ere}) : ${n.reliques} Relique${n.reliques > 1 ? 's' : ''}, toute la production +${Math.round(n.reliques * RELIQUES.bonus * 100)} %.`, 'epoque');
+  noter(n, `Une nouvelle ère commence (ère n°${n.ere}) : ${n.reliques} Relique${n.reliques > 1 ? 's' : ''}, toute la production +${Math.round(n.reliques * RELIQUES.bonus * 100)} %. Variante : ${VARIANTES[variante].nom}.`, 'epoque');
   return n;
 }
 
