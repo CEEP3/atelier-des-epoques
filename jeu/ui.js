@@ -1,6 +1,6 @@
 // Interface de L'Atelier des époques.
 import * as M from './moteur.js';
-import { RELIQUES, EPOQUES, RESSOURCES, METIERS, BATIMENTS, INVENTIONS, CHANTIERS, TRANCHES, CARAVANE, EXPEDITIONS, MECENAT, FEU, CLIC, EVENEMENTS } from './donnees.js';
+import { RELIQUES, VARIANTES, EPOQUES, RESSOURCES, METIERS, BATIMENTS, INVENTIONS, CHANTIERS, TRANCHES, CARAVANE, EXPEDITIONS, MECENAT, FEU, CLIC, EVENEMENTS } from './donnees.js';
 import * as Panorama from './panorama.js';
 import * as Son from './son.js';
 import { FICHES } from './histoire.js';
@@ -448,11 +448,12 @@ function panneauJalons() {
   } else if (!suivante && M.fuseeLancee(e)) {
     const g = M.reliquesGagnees(e);
     bas = `<div class="bond"><p>🎉 La fusée a décollé ! Vous pouvez commencer une <b>nouvelle ère</b> : retour au feu de camp, avec <b>${g} Relique${g > 1 ? 's' : ''}</b> de plus (+${Math.round(RELIQUES.bonus * 100)} % de toute la production chacune, pour toujours). Le carnet d'histoire est gardé.</p>
-      <button class="action" data-action="nouvelleEre">🌅 Commencer une nouvelle ère</button></div>`;
+      <p>Choisissez la <b>variante</b> de la nouvelle partie :</p><div class="variantes">${Object.entries(VARIANTES).map(([id, v]) => `<button class="variante" data-action="nouvelleEre" data-id="${id}"><b>${v.icone} ${esc(v.nom)}</b><span>${esc(v.texte)}</span></button>`).join('')}</div></div>`;
   } else if (suivante) {
     bas = `<div class="prochaine">Prochaine époque : <b>${suivante.nom}</b>. ${esc(suivante.resume)}</div>`;
   }
-  const reliques = e.reliques ? `<p class="reliques">🏺 Ère n°${e.ere} · ${e.reliques} Relique${e.reliques > 1 ? 's' : ''} : toute la production +${Math.round(e.reliques * RELIQUES.bonus * 100)} %</p>` : '';
+  const v = VARIANTES[e.variante] && e.variante !== 'classique' ? ` · ${VARIANTES[e.variante].icone} ${esc(VARIANTES[e.variante].nom)}` : '';
+  const reliques = e.reliques ? `<p class="reliques">🏺 Ère n°${e.ere} · ${e.reliques} Relique${e.reliques > 1 ? 's' : ''} : toute la production +${Math.round(e.reliques * RELIQUES.bonus * 100)} %${v}</p>` : '';
   return `${reliques}<h2>${ep.nom} · ${faits}/${jalons.length} jalons</h2><p style="margin:0 2px 8px;color:var(--doux)">${esc(ep.resume)}</p>
     <div>${lignes}</div>${bas}${carnetHtml()}<h2>Journal</h2>${journalHtml(15)}`;
 }
@@ -534,7 +535,7 @@ $('#panneau').addEventListener('click', (ev) => {
     case 'assigner': ok = M.assigner(e, id, +b.dataset.n); if (ok) Son.clic(); break;
     case 'repartir': ok = M.repartirLibres(e); if (ok) Son.clic(); break;
     case 'automate': e.automate = !e.automate; ok = true; break;
-    case 'nouvelleEre': ok = commencerNouvelleEre(); break;
+    case 'nouvelleEre': ok = commencerNouvelleEre(id); break;
     case 'saisir': ouvrirSaisie(b, id); break;
     case 'lot': {
       lot = b.dataset.lot === 'max' ? 'max' : +b.dataset.lot;
@@ -593,14 +594,14 @@ function ouvrirSaisie(bouton, id) {
   champ.select();
 }
 
-function commencerNouvelleEre() {
-  if (!confirm('Recommencer au feu de camp avec vos Reliques ? Votre ville actuelle sera remplacée.')) return false;
-  const n = M.nouvelleEre(e);
+function commencerNouvelleEre(variante) {
+  if (!confirm(`Recommencer au feu de camp avec vos Reliques, en variante « ${VARIANTES[variante].nom} » ? Votre ville actuelle sera remplacée.`)) return false;
+  const n = M.nouvelleEre(e, variante);
   if (!n) return false;
   e = n;
   sauvegarder();
   onglet = 'camp';
-  $('#bond-contenu').innerHTML = `<div class="grand">🌅</div><h2>Une nouvelle ère</h2><p>Un nouveau peuple allume son premier feu. Les Reliques des anciens lui donnent <b>+${Math.round(e.reliques * RELIQUES.bonus * 100)} %</b> de toute la production.</p>`;
+  $('#bond-contenu').innerHTML = `<div class="grand">🌅</div><h2>Une nouvelle ère</h2><p>Un nouveau peuple allume son premier feu. Les Reliques des anciens lui donnent <b>+${Math.round(e.reliques * RELIQUES.bonus * 100)} %</b> de toute la production.</p><p>${VARIANTES[variante].icone} Variante : <b>${esc(VARIANTES[variante].nom)}</b>. ${esc(VARIANTES[variante].texte)}</p>`;
   $('#bond').showModal();
   rendreTout(true);
   return false;

@@ -38,6 +38,8 @@ coupures et production ralentie ; barrages, laboratoires, radio), **Ère numéri
 métier aux nouveaux habitants, 12 h hors ligne avec le « nuage », Réseau mondial) et **Ère spatiale** (alliages 🛰️,
 fusée en 5 étages). Après le lancement, une **nouvelle ère** recommence au feu de camp avec des **Reliques** :
 +5 % de toute la production chacune, pour toujours (3 Reliques, +1 par centaine d'habitants).
+  Chaque nouvelle ère se joue dans une **variante** au choix : Classique, Peuple marchand (plus facile), Terre aride,
+  Long hiver, Peuple de savants (+1 Relique au lancement) ou Grande épreuve (+3 Reliques).
 
 ## Technique
 
@@ -57,6 +59,7 @@ fusée en 5 étages). Après le lancement, une **nouvelle ère** recommence au f
 ```bash
 npm test                      # tests du moteur
 npm run sim                   # partie complète par un joueur robot : temps par époque
+VARIANTE=hiver npm run sim    # même chose dans une variante
 node outils/simulation.mjs --verbeux            # détail jalon par jalon
 node outils/simulation.mjs --arret 50 --sortie partie.json   # sauvegarde d'une partie avancée
 ```

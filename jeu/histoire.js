@@ -405,7 +405,7 @@ export const FICHES = {
   },
   'evenement:grisou': {
     titre: 'Le grisou',
-    texte: 'Le grisou est un gaz qui se dégage du charbon et peut exploser au contact d\'une flamme. En 1815, Humphry Davy invente une lampe de sûreté pour les mineurs. En 1906, la catastrophe de Courrières, dans le Nord, a fait plus de 1 000 morts.',
+    texte: 'Le grisou est un gaz qui se dégage du charbon et peut exploser au contact d\'une flamme. En 1815, Humphry Davy invente une lampe de sûreté pour les mineurs. En 1906, à Courrières, dans le Pas-de-Calais, une explosion de poussières de charbon a tué officiellement 1 099 mineurs.',
   },
   'evenement:cholera': {
     titre: 'Le choléra et l\'eau propre',
@@ -517,7 +517,7 @@ export const FICHES = {
   },
   'batiment:solaire': {
     titre: "L'énergie solaire",
-    texte: "Un panneau solaire transforme directement la lumière du Soleil en électricité. Les premiers ont servi dans l'espace, sur des satellites, à la fin des années 1950. Aujourd'hui, de grands champs solaires alimentent des villes entières.",
+    texte: "Un panneau solaire transforme directement la lumière du Soleil en électricité. Dès 1958, le satellite américain Vanguard 1 fonctionne grâce à de petits panneaux solaires. Aujourd'hui, de grands champs solaires alimentent des villes entières.",
   },
   'invention:transistor': {
     titre: "Le transistor",
@@ -545,7 +545,7 @@ export const FICHES = {
   },
   'invention:automatisation': {
     titre: "Les robots",
-    texte: "Le mot « robot » vient d'une pièce de théâtre tchèque de 1920, de Karel Čapek. Les premiers robots industriels arrivent dans les usines automobiles au début des années 1960.",
+    texte: "Le mot « robot » vient d'une pièce de théâtre de l'écrivain tchèque Karel Čapek, écrite en 1920 et jouée en 1921. Les premiers robots industriels arrivent dans les usines automobiles au début des années 1960.",
   },
   'invention:internet': {
     titre: "Internet et le Web",

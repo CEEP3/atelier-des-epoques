@@ -182,3 +182,7 @@ button { font: inherit; color: inherit; }
 
 .automate { margin: 4px 2px 12px; }
 .reliques { margin: 4px 2px 0; color: var(--or); font-weight: 600; }
+.variantes { display: grid; gap: 8px; margin-top: 8px; }
+.variante { text-align: left; min-height: 56px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--bord); background: var(--carte); color: inherit; font: inherit; cursor: pointer; display: grid; gap: 2px; }
+.variante span { font-size: 13.5px; color: var(--doux); }
+.variante:hover { border-color: var(--or); }
