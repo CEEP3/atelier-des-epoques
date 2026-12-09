@@ -24,6 +24,9 @@ const POIDS = [
   { bucheron: 3, tailleur: 3, scribe: 2, fondeur: 1, mineur: 2, marchand: 2, copiste: 3 },
   { bucheron: 3, tailleur: 3, mineur: 2, marchand: 3, copiste: 1, artiste: 3, imprimeur: 3, navigateur: 2 },
   { bucheron: 2, tailleur: 2, mineur: 2, marchand: 2, imprimeur: 2, navigateur: 2, houilleur: 5, ouvrier: 3, ingenieur: 3 },
+  { bucheron: 2, tailleur: 3, mineur: 2, marchand: 2, navigateur: 1, houilleur: 5, ouvrier: 3, ingenieur: 2, electricien: 2, chercheur: 4 },
+  { bucheron: 2, tailleur: 3, mineur: 3, marchand: 2, houilleur: 3, ouvrier: 3, electricien: 2, chercheur: 3, programmeur: 4, technicien: 3 },
+  { bucheron: 2, tailleur: 3, mineur: 4, marchand: 3, houilleur: 3, ouvrier: 3, electricien: 2, chercheur: 3, programmeur: 3, technicien: 3, ingenieurSpatial: 5, astronaute: 2 },
 ];
 
 function repartir() {
@@ -50,7 +53,7 @@ function acheter() {
   // Logement
   const loge = M.logement(e, Mx);
   if (e.habitants >= loge - 1) {
-    for (const id of ['immeubleOuvrier', 'maisonBourgeoise', 'maisonPierre', 'maison', 'hutte']) if (M.estVisible(e, 'batiment', id) && M.construire(e, id)) break;
+    for (const id of ['habitatOrbital', 'tour', 'immeubleModerne', 'immeubleOuvrier', 'maisonBourgeoise', 'maisonPierre', 'maison', 'hutte']) if (M.estVisible(e, 'batiment', id) && M.construire(e, id)) break;
   }
   // Améliorer les bâtiments d'époques passées dès que possible
   for (const id of Object.keys(BATIMENTS)) if (M.ameliorable(e, id)) M.ameliorer(e, id, 1);
@@ -63,10 +66,10 @@ function acheter() {
   const caps = M.capacites(e, Mx);
   const manque = new Set();
   for (const c of couts) for (const [k, v] of Object.entries(c)) if (v > caps[k] * 0.9) manque.add(k);
-  const stockeurs = { charbon: ['docks'], bois: ['docks', 'comptoir', 'halle', 'entrepot', 'remise'], pierre: ['docks', 'comptoir', 'halle', 'entrepot', 'remise'], nourriture: ['docks', 'comptoir', 'halle', 'entrepot', 'grenier'], savoir: ['ecole', 'imprimerie', 'scriptorium', 'bibliotheque', 'pierreGravee'], bronze: ['comptoir', 'halle', 'entrepot'], fer: ['docks', 'comptoir', 'halle'], or: ['docks', 'comptoir', 'port', 'halle'], oeuvres: ['comptoir'] };
+  const stockeurs = { alliages: ['moduleStockage'], donnees: ['moduleStockage', 'centreLogistique', 'observatoireSpatial', 'centreDonnees'], charbon: ['moduleStockage', 'centreLogistique', 'entrepotFrigo', 'docks'], bois: ['moduleStockage', 'centreLogistique', 'entrepotFrigo', 'docks', 'comptoir', 'halle', 'entrepot', 'remise'], pierre: ['moduleStockage', 'centreLogistique', 'entrepotFrigo', 'docks', 'comptoir', 'halle', 'entrepot', 'remise'], nourriture: ['moduleStockage', 'centreLogistique', 'entrepotFrigo', 'docks', 'comptoir', 'halle', 'entrepot', 'grenier'], savoir: ['observatoireSpatial', 'centreDonnees', 'laboratoire', 'ecole', 'imprimerie', 'scriptorium', 'bibliotheque', 'pierreGravee'], bronze: ['comptoir', 'halle', 'entrepot'], fer: ['moduleStockage', 'centreLogistique', 'entrepotFrigo', 'docks', 'comptoir', 'halle'], or: ['moduleStockage', 'centreLogistique', 'entrepotFrigo', 'docks', 'comptoir', 'port', 'halle'], oeuvres: ['comptoir'] };
   for (const r of manque) for (const id of stockeurs[r] || []) if (M.estVisible(e, 'batiment', id) && M.construire(e, id)) break;
   // Production de nourriture
-  for (const id of ['fermeMecanisee', 'domaine', 'moulin', 'champIrrigue', 'champ']) if (M.estVisible(e, 'batiment', id) && e.batiments[id] < 4 + e.epoque * 3) M.construire(e, id);
+  for (const id of ['serreHydro', 'serreAuto', 'fermeMecanisee', 'domaine', 'moulin', 'champIrrigue', 'champ']) if (M.estVisible(e, 'batiment', id) && e.batiments[id] < 4 + e.epoque * 3) M.construire(e, id);
   if (M.estVisible(e, 'batiment', 'relais') && e.batiments.relais < 2) M.construire(e, 'relais');
   if (M.constructible(e, 'port') && e.batiments.port < 3) M.construire(e, 'port');
   if (M.constructible(e, 'gare') && e.batiments.gare < 3) M.construire(e, 'gare');
@@ -74,6 +77,12 @@ function acheter() {
   // Usines tant que le charbon suit, et des parcs contre les fumées
   if (M.constructible(e, 'usine') && e.batiments.usine < 10 && (M.taux(e, Mx).net.charbon || 0) > 0.6) M.construire(e, 'usine');
   if (M.constructible(e, 'parc') && M.fumees(e, Mx) > 1.5) M.construire(e, 'parc');
+  // Courant : une centrale de plus dès que la marge devient faible
+  if (Mx.courantConso && Mx.courantProd < Mx.courantConso + 3) {
+    for (const id of ['fusion', 'solaire', 'barrage', 'centrale']) if (M.constructible(e, id) && M.construire(e, id)) break;
+  }
+  for (const id of ['laboratoire', 'centreDonnees', 'observatoireSpatial']) if (M.constructible(e, id) && e.batiments[id] < 4) M.construire(e, id);
+  if (e.debloque.automate) e.automate = true;
   if (M.constructible(e, 'imprimerie') && e.batiments.imprimerie < 4) M.construire(e, 'imprimerie');
   if (e.epoque >= 1 && M.estVisible(e, 'batiment', 'bibliotheque') && e.batiments.bibliotheque < 3) M.construire(e, 'bibliotheque');
   if (e.batiments.hutte < 6) M.construire(e, 'hutte');

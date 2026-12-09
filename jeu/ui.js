@@ -1,6 +1,6 @@
 // Interface de L'Atelier des époques.
 import * as M from './moteur.js';
-import { EPOQUES, RESSOURCES, METIERS, BATIMENTS, INVENTIONS, CHANTIERS, TRANCHES, CARAVANE, EXPEDITIONS, MECENAT, FEU, CLIC, EVENEMENTS } from './donnees.js';
+import { RELIQUES, EPOQUES, RESSOURCES, METIERS, BATIMENTS, INVENTIONS, CHANTIERS, TRANCHES, CARAVANE, EXPEDITIONS, MECENAT, FEU, CLIC, EVENEMENTS } from './donnees.js';
 import * as Panorama from './panorama.js';
 import * as Son from './son.js';
 import { FICHES } from './histoire.js';
@@ -194,6 +194,12 @@ function rendreRessources(Mx) {
     parts.push(f > 0 ? `<span class="alerte" title="Les fumées ralentissent les naissances ; les parcs les effacent.">🏭 fumées : naissances −${Math.round((1 - 1 / (1 + M.FUMEE_RALENTIT * f)) * 100)} %</span>` : '<span>🌳 air pur</span>');
   }
   if (e.batiments.usine && e.res.charbon <= 0) parts.push('<span class="alerte">Plus de charbon : usines arrêtées</span>');
+  if (Mx.courantProd || Mx.courantConso) {
+    const fc = M.facteurCourant(Mx);
+    parts.push(fc < 1
+      ? `<span class="alerte" title="Les centrales ne suffisent pas : bâtissez-en d'autres ou ajoutez des électriciens.">⚡ ${fmt(Mx.courantProd)}/${fmt(Mx.courantConso)} : coupures, production −${Math.round((1 - fc) * 100)} %</span>`
+      : `<span title="Courant produit / consommé">⚡ ${fmt(Mx.courantProd)}/${fmt(Mx.courantConso)}</span>`);
+  }
   if (famine) parts.push('<span class="alerte">Famine : plus de naissances</span>');
   else if (e.habitants >= loge) parts.push('<span>plus de place</span>');
   $('#tribu-resume').innerHTML = parts.join('');
@@ -267,6 +273,7 @@ function conseil(Mx) {
   if (!e.inventions.outils) return 'Avec 10 bois, inventez les Outils de pierre (onglet Inventer).';
   if (M.libres(e) > 0) return `${M.libres(e)} habitant${M.libres(e) > 1 ? 's' : ''} sans métier : donnez-leur un travail dans l'onglet Tribu.`;
   if (e.batiments.usine && e.res.charbon <= 0) return 'Les usines sont arrêtées faute de charbon : ajoutez des mineurs de charbon (onglet Tribu).';
+  if (M.facteurCourant(Mx) < 1) return 'Le courant manque : les coupures ralentissent tout. Bâtissez des centrales (onglet Bâtir) ou ajoutez des électriciens.';
   if (M.fumees(e, Mx) >= 3) return 'Les fumées des usines ralentissent les naissances : bâtissez des parcs (onglet Bâtir).';
   if (e.habitants >= loge) return 'Plus de place pour de nouveaux habitants : construisez une hutte (onglet Bâtir).';
   if (M.epoqueTerminee(e) && M.prochaineEpoque(e) && !M.prochaineEpoque(e).bientot) return 'Tous les jalons sont atteints : le Grand Bond vous attend dans l\'onglet Jalons !';
@@ -310,7 +317,7 @@ function panneauTribu(Mx) {
   }).join('');
   const l = M.libres(e);
   return `<div class="tete-tribu"><h2>${l} habitant${l > 1 ? 's' : ''} sans métier</h2>
-    <button class="action secondaire" data-action="repartir" ${l ? '' : 'disabled'}>Répartir les libres</button></div>
+    <button class="action secondaire" data-action="repartir" ${l ? '' : 'disabled'}>Répartir les libres</button></div>${e.debloque.automate ? `<label class="interrupteur automate"><input type="checkbox" data-action="automate" ${e.automate ? 'checked' : ''}> 🤖 Automate : les nouveaux habitants reçoivent un métier tout seuls</label>` : ''}
     <div class="cartes">${lignes}</div>
     <p class="vide">Les nouveaux habitants arrivent tant qu'il y a de la place, de la nourriture et un feu allumé. Touche un nombre pour le taper directement.</p>`;
 }
@@ -377,10 +384,11 @@ function panneauProjets(Mx) {
       const n = e.chantiers[id];
       const fini = n >= TRANCHES;
       const cout = M.coutTranche(id);
-      const ok = !fini && M.peutPayer(e, cout);
-      return `<div class="carte${fini ? ' fini' : ok ? ' dispo' : ''}"><div class="nom">🏛️ ${c.nom}</div>
+      const pret = M.chantierPret(e, id);
+      const ok = !fini && pret && M.peutPayer(e, cout);
+      return `<div class="carte${fini ? ' fini' : ok ? ' dispo' : ''}"><div class="nom">${c.nom.startsWith('🚀') ? '' : '🏛️ '}${c.nom}</div>
         ${fini ? '<span>✅ Achevé</span>' : `<button class="action" data-action="contribuer" data-id="${id}" ${ok ? '' : 'disabled'}>Financer</button>`}
-        <div class="texte">${esc(c.texte)} ${fini ? '' : `Tranche ${n + 1} sur ${TRANCHES}.`}</div>
+        <div class="texte">${esc(c.texte)} ${fini ? '' : pret ? `Tranche ${n + 1} sur ${TRANCHES}.` : '<span class="malus">Il faut d\'abord finir les 4 étages.</span>'}</div>
         <div class="progression"><i style="width:${n / TRANCHES * 100}%"></i></div>
         ${fini ? '' : `<div class="cout">${coutHtml(cout, Mx)}</div>${avertissementStock(cout, Mx)}`}</div>`;
     }).join('') + '</div>';
@@ -437,10 +445,15 @@ function panneauJalons() {
     bas = `<div class="bond"><button class="action" data-action="bond">🚀 Grand Bond vers : ${suivante.nom}</button></div>`;
   } else if (M.epoqueTerminee(e) && suivante?.bientot) {
     bas = `<div class="prochaine">🎉 Bravo, vous avez bouclé l'époque « ${esc(ep.nom)} » ! La <b>${esc(suivante.nom)}</b> arrive dans une prochaine mise à jour du jeu. Votre partie est sauvegardée : vous la reprendrez là où vous en êtes.</div>`;
+  } else if (!suivante && M.fuseeLancee(e)) {
+    const g = M.reliquesGagnees(e);
+    bas = `<div class="bond"><p>🎉 La fusée a décollé ! Vous pouvez commencer une <b>nouvelle ère</b> : retour au feu de camp, avec <b>${g} Relique${g > 1 ? 's' : ''}</b> de plus (+${Math.round(RELIQUES.bonus * 100)} % de toute la production chacune, pour toujours). Le carnet d'histoire est gardé.</p>
+      <button class="action" data-action="nouvelleEre">🌅 Commencer une nouvelle ère</button></div>`;
   } else if (suivante) {
     bas = `<div class="prochaine">Prochaine époque : <b>${suivante.nom}</b>. ${esc(suivante.resume)}</div>`;
   }
-  return `<h2>${ep.nom} · ${faits}/${jalons.length} jalons</h2><p style="margin:0 2px 8px;color:var(--doux)">${esc(ep.resume)}</p>
+  const reliques = e.reliques ? `<p class="reliques">🏺 Ère n°${e.ere} · ${e.reliques} Relique${e.reliques > 1 ? 's' : ''} : toute la production +${Math.round(e.reliques * RELIQUES.bonus * 100)} %</p>` : '';
+  return `${reliques}<h2>${ep.nom} · ${faits}/${jalons.length} jalons</h2><p style="margin:0 2px 8px;color:var(--doux)">${esc(ep.resume)}</p>
     <div>${lignes}</div>${bas}${carnetHtml()}<h2>Journal</h2>${journalHtml(15)}`;
 }
 
@@ -520,6 +533,8 @@ $('#panneau').addEventListener('click', (ev) => {
     case 'feu': ok = M.alimenterFeu(e); if (ok) Son.feu(); break;
     case 'assigner': ok = M.assigner(e, id, +b.dataset.n); if (ok) Son.clic(); break;
     case 'repartir': ok = M.repartirLibres(e); if (ok) Son.clic(); break;
+    case 'automate': e.automate = !e.automate; ok = true; break;
+    case 'nouvelleEre': ok = commencerNouvelleEre(); break;
     case 'saisir': ouvrirSaisie(b, id); break;
     case 'lot': {
       lot = b.dataset.lot === 'max' ? 'max' : +b.dataset.lot;
@@ -576,6 +591,19 @@ function ouvrirSaisie(bouton, id) {
   bouton.replaceWith(champ);
   champ.focus();
   champ.select();
+}
+
+function commencerNouvelleEre() {
+  if (!confirm('Recommencer au feu de camp avec vos Reliques ? Votre ville actuelle sera remplacée.')) return false;
+  const n = M.nouvelleEre(e);
+  if (!n) return false;
+  e = n;
+  sauvegarder();
+  onglet = 'camp';
+  $('#bond-contenu').innerHTML = `<div class="grand">🌅</div><h2>Une nouvelle ère</h2><p>Un nouveau peuple allume son premier feu. Les Reliques des anciens lui donnent <b>+${Math.round(e.reliques * RELIQUES.bonus * 100)} %</b> de toute la production.</p>`;
+  $('#bond').showModal();
+  rendreTout(true);
+  return false;
 }
 
 function montrerBond() {
@@ -680,7 +708,7 @@ $('#recommencer').addEventListener('click', () => {
 if (rattrapage) {
   const g = Object.entries(rattrapage.gains).filter(([, v]) => v > 0)
     .map(([k, v]) => `<li>${RESSOURCES[k].icone} +${fmt(v)} ${RESSOURCES[k].nom.toLowerCase()}</li>`).join('');
-  $('#retour-contenu').innerHTML = `<p>Votre peuple a continué sans vous pendant ${duree(rattrapage.secondes)}${rattrapage.secondes >= M.HORS_LIGNE_MAX ? ' (le maximum)' : ''}.</p>
+  $('#retour-contenu').innerHTML = `<p>Votre peuple a continué sans vous pendant ${duree(rattrapage.secondes)}${rattrapage.secondes >= M.horsLigneMax(e) ? ' (le maximum)' : ''}.</p>
     ${g ? `<ul>${g}</ul>` : '<p>Pas grand-chose n\'a changé.</p>'}${rattrapage.habitants > 0 ? `<p>👥 +${rattrapage.habitants} habitants</p>` : ''}`;
   $('#retour').showModal();
 }

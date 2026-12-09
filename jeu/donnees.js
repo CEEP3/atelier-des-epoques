@@ -1,4 +1,4 @@
-// Données de jeu de L'Atelier des époques (Préhistoire, Antiquité, Moyen Âge, Renaissance, Révolution industrielle).
+// Données de jeu de L'Atelier des époques (de la Préhistoire à l'Ère spatiale).
 // Tout l'équilibrage se règle ici, sans toucher au moteur. Les nombres sont par seconde.
 
 export const EPOQUES = [
@@ -7,7 +7,9 @@ export const EPOQUES = [
   { id: 2, nom: 'Moyen Âge', resume: 'Le fer, les moulins, les caravanes et les cathédrales.' },
   { id: 3, nom: 'Renaissance', resume: 'L\'imprimerie, les artistes, les mécènes et les navires vers des terres lointaines.' },
   { id: 4, nom: 'Révolution industrielle', resume: 'Le charbon, la vapeur, les usines et les chemins de fer.' },
-  { id: 5, nom: 'Ère électrique', resume: 'Bientôt…', bientot: true },
+  { id: 5, nom: 'Ère électrique', resume: "Les centrales, le réseau électrique, les laboratoires et la radio." },
+  { id: 6, nom: 'Ère numérique', resume: "Les ordinateurs, les données, Internet et l'automatisation." },
+  { id: 7, nom: 'Ère spatiale', resume: "Les satellites, les alliages légers et une fusée à construire étage par étage." },
 ];
 
 export const RESSOURCES = {
@@ -20,6 +22,8 @@ export const RESSOURCES = {
   or: { nom: 'Or', icone: '🪙', cap: 150, cache: true },
   oeuvres: { nom: 'Œuvres d\'art', icone: '🎨', cap: 60, cache: true },
   charbon: { nom: 'Charbon', icone: '⚫', cap: 200, cache: true },
+  donnees: { nom: 'Données', icone: '💾', cap: 500, cache: true },
+  alliages: { nom: 'Alliages légers', icone: '🛰️', cap: 1600, cache: true },
 };
 
 // Population
@@ -54,6 +58,12 @@ export const METIERS = {
   houilleur: { nom: 'Mineur de charbon', icone: '⚒️', produit: { charbon: 0.6 }, cache: true, texte: 'Extrait le charbon des mines.' },
   ouvrier: { nom: 'Ouvrier', icone: '👷', produit: { fer: 0.5, pierre: 0.8 }, consomme: { charbon: 0.08 }, cache: true, texte: 'Travaille à la fonderie et à la briqueterie.' },
   ingenieur: { nom: 'Ingénieur', icone: '📐', produit: { savoir: 2.4 }, consomme: { charbon: 0.05 }, cache: true, texte: 'Invente et perfectionne les machines.' },
+  electricien: { nom: 'Électricien', icone: '🔌', produit: {}, courant: 1.5, cache: true, texte: 'Entretient le réseau : +1,5 ⚡ de courant.' },
+  chercheur: { nom: 'Chercheur', icone: '🔬', produit: { savoir: 5 }, cache: true, texte: 'Fait avancer la science.' },
+  programmeur: { nom: 'Programmeur', icone: '💻', produit: { donnees: 0.6, savoir: 3 }, cache: true, texte: 'Écrit des programmes.' },
+  technicien: { nom: 'Technicien', icone: '🛠️', produit: { fer: 2, pierre: 2 }, courant: 1, cache: true, texte: 'Répare les machines (+1 ⚡ de courant).' },
+  ingenieurSpatial: { nom: 'Ingénieur spatial', icone: '👩‍🚀', produit: { alliages: 0.4 }, consomme: { fer: 0.5 }, cache: true, texte: 'Fabrique des alliages légers.' },
+  astronaute: { nom: 'Astronaute', icone: '🧑‍🚀', produit: { savoir: 8, donnees: 0.8 }, cache: true, texte: 'S\'entraîne et mène des expériences.' },
   navigateur: { nom: 'Navigateur', icone: '🧭', produit: { or: 0.16 }, consomme: { nourriture: 0.1 }, cache: true, texte: 'Commerce par la mer.' },
 };
 
@@ -103,7 +113,7 @@ export const BATIMENTS = {
     depuis: { maisonBourgeoise: { pierre: 500, charbon: 30 } } },
   docks: { nom: 'Docks', icone: '🏗️', epoque: 4, cout: { pierre: 1500, fer: 300, charbon: 100 }, facteur: 1.3, effet: { cap: { nourriture: 1500, bois: 1500, pierre: 1500, fer: 800, bronze: 300, or: 800, oeuvres: 200, charbon: 600 } }, cache: true, texte: '+1 500 de stock (+600 de charbon).',
     depuis: { comptoir: { pierre: 400, charbon: 40 } } },
-  ecole: { nom: 'École', icone: '🏫', epoque: 4, cout: { pierre: 1600, bois: 800, charbon: 60 }, facteur: 1.35, effet: { cap: { savoir: 2500 }, multi: { savoir: 0.1 } }, cache: true, texte: '+2 500 de savoir conservé et +10 % de savoir.',
+  ecole: { nom: 'École', icone: '🏫', epoque: 4, cout: { pierre: 1600, bois: 800, charbon: 60 }, facteur: 1.35, effet: { cap: { savoir: 5000 }, multi: { savoir: 0.1 } }, cache: true, texte: '+5 000 de savoir conservé et +10 % de savoir.',
     depuis: { imprimerie: { pierre: 400, charbon: 30 } } },
   fermeMecanisee: { nom: 'Ferme mécanisée', icone: '🚜', epoque: 4, cout: { bois: 1200, fer: 200, charbon: 60 }, facteur: 1.28, effet: { produit: { nourriture: 7 }, consomme: { charbon: 0.1 } }, cache: true, texte: '+7 nourriture par seconde (brûle 0,1 charbon/s).',
     depuis: { domaine: { fer: 80, charbon: 30 } } },
@@ -111,6 +121,35 @@ export const BATIMENTS = {
     depuis: { port: { fer: 200, charbon: 60 } } },
   usine: { nom: 'Usine à vapeur', icone: '🏭', epoque: 4, cout: { pierre: 1200, fer: 300, charbon: 50 }, facteur: 1.3, effet: { produit: { fer: 1.2, bois: 2.5, pierre: 2.5 }, consomme: { charbon: 0.5 }, fumees: 1 }, cache: true, texte: 'Fer +1,2, bois et pierre +2,5 par seconde. Brûle 0,5 charbon/s : sans charbon, elle s\'arrête.' },
   parc: { nom: 'Parc', icone: '🌳', epoque: 4, cout: { bois: 600, pierre: 300 }, facteur: 1.25, effet: { fumees: -2.5 }, cache: true, texte: 'Efface les fumées de 2,5 usines.' },
+  // Ère électrique : ⚡ le courant des centrales doit couvrir la consommation, sinon coupures.
+  immeubleModerne: { nom: 'Immeuble moderne', icone: '🏬', epoque: 5, cout: { pierre: 6000, fer: 1500, charbon: 300 }, facteur: 1.2, effet: { logement: 25, courant: -1 }, cache: true, texte: '+25 places (consomme 1 ⚡).',
+    depuis: { immeubleOuvrier: { pierre: 1500, fer: 300 } } },
+  entrepotFrigo: { nom: 'Entrepôt frigorifique', icone: '❄️', epoque: 5, cout: { pierre: 5000, fer: 1500, charbon: 300 }, facteur: 1.3, effet: { cap: { nourriture: 5000, bois: 4000, pierre: 4000, fer: 2500, bronze: 500, or: 2500, oeuvres: 300, charbon: 2000, donnees: 500 }, courant: -1 }, cache: true, texte: '+5 000 de nourriture et +4 000 de stock (consomme 1 ⚡).',
+    depuis: { docks: { fer: 400, charbon: 100 } } },
+  laboratoire: { nom: 'Laboratoire', icone: '🧪', epoque: 5, cout: { pierre: 5000, fer: 1200, or: 1500 }, facteur: 1.35, effet: { cap: { savoir: 20000 }, multi: { savoir: 0.12 }, courant: -1.5 }, cache: true, texte: '+20 000 de savoir conservé et +12 % de savoir (consomme 1,5 ⚡).',
+    depuis: { ecole: { fer: 400, or: 300 } } },
+  centrale: { nom: 'Centrale au charbon', icone: '🏭', epoque: 5, cout: { pierre: 4000, fer: 1500, charbon: 400 }, facteur: 1.3, effet: { courant: 6, consomme: { charbon: 0.8 }, fumees: 1 }, cache: true, texte: '+6 ⚡ de courant. Brûle 0,8 charbon/s et fume.' },
+  barrage: { nom: 'Barrage', icone: '🌊', epoque: 5, cout: { pierre: 12000, fer: 3000, or: 2500 }, facteur: 1.45, effet: { courant: 12 }, cache: true, texte: '+12 ⚡ de courant, sans charbon ni fumée.' },
+  // Ère numérique
+  tour: { nom: "Tour d'habitation", icone: '🏙️', epoque: 6, cout: { pierre: 20000, fer: 6000, donnees: 100 }, facteur: 1.2, effet: { logement: 45, courant: -2 }, cache: true, texte: '+45 places (consomme 2 ⚡).',
+    depuis: { immeubleModerne: { pierre: 5000, donnees: 30 } } },
+  centreLogistique: { nom: 'Centre logistique', icone: '📦', epoque: 6, cout: { pierre: 15000, fer: 5000, donnees: 120 }, facteur: 1.3, effet: { cap: { nourriture: 15000, bois: 12000, pierre: 12000, fer: 8000, bronze: 1000, or: 8000, charbon: 5000, donnees: 2000, oeuvres: 500 }, courant: -1.5 }, cache: true, texte: '+12 000 de stock, +2 000 de données (consomme 1,5 ⚡).',
+    depuis: { entrepotFrigo: { fer: 1200, donnees: 40 } } },
+  centreDonnees: { nom: 'Centre de données', icone: '🖥️', epoque: 6, cout: { pierre: 12000, fer: 6000, or: 5000 }, facteur: 1.35, effet: { cap: { savoir: 60000, donnees: 3000 }, produit: { donnees: 1.5 }, courant: -3 }, cache: true, texte: '+1,5 données/s, +60 000 de savoir et +3 000 de données conservés (consomme 3 ⚡).',
+    depuis: { laboratoire: { fer: 1500, or: 1000 } } },
+  serreAuto: { nom: 'Serre automatisée', icone: '🌱', epoque: 6, cout: { pierre: 8000, fer: 3000, donnees: 80 }, facteur: 1.28, effet: { produit: { nourriture: 16 }, courant: -1 }, cache: true, texte: '+16 nourriture par seconde (consomme 1 ⚡).',
+    depuis: { fermeMecanisee: { fer: 800, donnees: 25 } } },
+  solaire: { nom: 'Champ solaire', icone: '☀️', epoque: 6, cout: { pierre: 8000, fer: 5000, donnees: 150 }, facteur: 1.35, effet: { courant: 10 }, cache: true, texte: '+10 ⚡ de courant, propre.' },
+  // Ère spatiale
+  habitatOrbital: { nom: 'Habitat orbital', icone: '🪐', epoque: 7, cout: { fer: 25000, alliages: 300, donnees: 1500 }, facteur: 1.2, effet: { logement: 70, courant: -2 }, cache: true, texte: '+70 places (consomme 2 ⚡).',
+    depuis: { tour: { fer: 6000, alliages: 80 } } },
+  moduleStockage: { nom: 'Module de stockage', icone: '🧰', epoque: 7, cout: { fer: 20000, alliages: 300, donnees: 1500 }, facteur: 1.3, effet: { cap: { nourriture: 40000, bois: 30000, pierre: 40000, fer: 30000, bronze: 2000, or: 20000, oeuvres: 1000, charbon: 10000, donnees: 6000, alliages: 1500 }, courant: -1.5 }, cache: true, texte: '+30 000 de stock, +1 500 d\'alliages (consomme 1,5 ⚡).',
+    depuis: { centreLogistique: { fer: 5000, alliages: 80 } } },
+  observatoireSpatial: { nom: 'Observatoire spatial', icone: '🔭', epoque: 7, cout: { fer: 20000, alliages: 400, or: 6000 }, facteur: 1.35, effet: { cap: { savoir: 150000, donnees: 8000 }, produit: { donnees: 3 }, multi: { savoir: 0.1 }, courant: -3 }, cache: true, texte: '+3 données/s, +10 % de savoir, beaucoup de savoir conservé (consomme 3 ⚡).',
+    depuis: { centreDonnees: { fer: 5000, alliages: 100 } } },
+  serreHydro: { nom: 'Serre hydroponique', icone: '🥬', epoque: 7, cout: { fer: 12000, alliages: 200, donnees: 1000 }, facteur: 1.28, effet: { produit: { nourriture: 35 }, courant: -1 }, cache: true, texte: '+35 nourriture par seconde (consomme 1 ⚡).',
+    depuis: { serreAuto: { fer: 3000, alliages: 50 } } },
+  fusion: { nom: 'Centrale à fusion', icone: '⚛️', epoque: 7, cout: { fer: 30000, alliages: 800, donnees: 3000 }, facteur: 1.4, effet: { courant: 30 }, cache: true, texte: '+30 ⚡ de courant.' },
 };
 
 // Inventions. « requis » : inventions nécessaires. « epoque » : époque à partir de laquelle on la voit.
@@ -168,6 +207,34 @@ export const INVENTIONS = {
   vaccin: { nom: 'La vaccination', epoque: 4, requis: ['ecoleInv'], cout: { savoir: 16000, nourriture: 8000 }, effet: { conso: 0.9, multi: { naissances: 0.3 } }, texte: 'Les habitants mangent 10 % de moins et les naissances vont 30 % plus vite.' },
   acier: { nom: 'L\'acier', epoque: 4, requis: ['filature'], cout: { savoir: 16000, fer: 5000, charbon: 1500 }, effet: { multi: { fer: 0.4, pierre: 0.2 } }, texte: 'Fer +40 % et pierre +20 %.' },
   telegraphe: { nom: 'Le télégraphe', epoque: 4, requis: ['cheminFer', 'ecoleInv'], cout: { savoir: 20000, fer: 3000, or: 2000 }, effet: { multi: { savoir: 0.3, or: 0.2 }, debloque: ['chantier:exposition'] }, texte: 'Savoir +30 %, or +20 %. Le chantier de l\'Exposition universelle peut commencer.' },
+  // Ère électrique
+  electricite: { nom: "L'électricité", epoque: 5, cout: { savoir: 30000, fer: 4000, charbon: 2000 }, effet: { debloque: ['centrale', 'electricien', 'reseau'] }, texte: 'On peut bâtir des centrales. Attention : le courant doit couvrir la consommation.' },
+  ampoule: { nom: "L'ampoule électrique", epoque: 5, requis: ['electricite'], cout: { savoir: 32000, fer: 3000 }, effet: { multiTout: 0.1 }, texte: 'On travaille aussi le soir : toute la production +10 %.' },
+  moteurElectrique: { nom: 'Le moteur électrique', epoque: 5, requis: ['electricite'], cout: { savoir: 36000, fer: 6000 }, effet: { multiBatiment: { usine: 0.5, fermeMecanisee: 0.5 } }, texte: 'Usines et fermes mécanisées +50 %.' },
+  betonArme: { nom: 'Le béton armé', epoque: 5, requis: ['electricite'], cout: { savoir: 34000, pierre: 15000, fer: 4000 }, effet: { debloque: ['immeubleModerne'], multi: { pierre: 0.3 } }, texte: 'Pierre +30 %. On peut bâtir des immeubles modernes.' },
+  refrigeration: { nom: 'La réfrigération', epoque: 5, requis: ['electricite'], cout: { savoir: 36000, nourriture: 20000 }, effet: { debloque: ['entrepotFrigo'], conso: 0.9 }, texte: 'On gaspille moins : les habitants mangent 10 % de moins. On peut bâtir des entrepôts frigorifiques.' },
+  telephone: { nom: 'Le téléphone', epoque: 5, requis: ['ampoule'], cout: { savoir: 42000, fer: 5000, or: 4000 }, effet: { multi: { savoir: 0.2, or: 0.3 } }, texte: 'Savoir +20 %, or +30 %.' },
+  laboratoireInv: { nom: 'La recherche scientifique', epoque: 5, requis: ['telephone'], cout: { savoir: 50000, or: 5000 }, effet: { debloque: ['laboratoire', 'chercheur'] }, texte: 'On peut bâtir des laboratoires. Les chercheurs produisent beaucoup de savoir.' },
+  hydroelectricite: { nom: "L'hydroélectricité", epoque: 5, requis: ['moteurElectrique', 'betonArme'], cout: { savoir: 55000, pierre: 25000, fer: 8000 }, effet: { debloque: ['barrage'] }, texte: 'On peut bâtir des barrages : beaucoup de courant, sans charbon.' },
+  radio: { nom: 'La radio', epoque: 5, requis: ['laboratoireInv', 'hydroelectricite'], cout: { savoir: 70000, fer: 8000, or: 8000 }, effet: { multi: { savoir: 0.3 }, debloque: ['chantier:grandBarrage'] }, texte: 'Savoir +30 %. Le chantier du Grand Barrage peut commencer.' },
+  // Ère numérique
+  transistor: { nom: 'Le transistor', epoque: 6, cout: { savoir: 140000, fer: 15000 }, effet: { debloque: ['programmeur', 'res:donnees', 'technicien'], multi: { or: 0.5 } }, texte: 'Or +50 %. Les programmeurs produisent des données ; les techniciens réparent les machines.' },
+  ordinateur: { nom: "L'ordinateur", epoque: 6, requis: ['transistor'], cout: { savoir: 150000, donnees: 200 }, effet: { debloque: ['centreDonnees'], multi: { savoir: 0.2 } }, texte: 'Savoir +20 %. On peut bâtir des centres de données.' },
+  gratteCiel: { nom: 'Les gratte-ciel', epoque: 6, requis: ['transistor'], cout: { savoir: 140000, pierre: 50000, fer: 15000 }, effet: { debloque: ['tour'] }, texte: "On peut bâtir des tours d'habitation." },
+  logistique: { nom: 'Le conteneur', epoque: 6, requis: ['transistor'], cout: { savoir: 140000, fer: 20000, or: 3000 }, effet: { debloque: ['centreLogistique'], caravaneGain: 0.5, multi: { or: 0.5 } }, texte: 'Or +50 % et expéditions +50 % de gains. On peut bâtir des centres logistiques.' },
+  agricultureAuto: { nom: "L'agriculture de précision", epoque: 6, requis: ['ordinateur'], cout: { savoir: 160000, nourriture: 60000, donnees: 300 }, effet: { debloque: ['serreAuto'] }, texte: 'On peut bâtir des serres automatisées.' },
+  solaireInv: { nom: 'Le panneau solaire', epoque: 6, requis: ['transistor'], cout: { savoir: 160000, fer: 20000, donnees: 200 }, effet: { debloque: ['solaire'] }, texte: 'On peut bâtir des champs solaires : du courant propre.' },
+  automatisation: { nom: "L'automatisation", epoque: 6, requis: ['ordinateur'], cout: { savoir: 180000, donnees: 600 }, effet: { debloque: ['automate'] }, texte: 'Un programme peut donner tout seul un métier aux nouveaux habitants (bouton dans l\'onglet Tribu).' },
+  internet: { nom: 'Internet', epoque: 6, requis: ['ordinateur', 'logistique'], cout: { savoir: 220000, donnees: 1200, or: 8000 }, effet: { multi: { savoir: 0.3, donnees: 0.3, or: 0.3 }, debloque: ['chantier:reseauMondial'] }, texte: 'Savoir, données et or +30 %. Le chantier du Réseau mondial peut commencer.' },
+  cloud: { nom: "L'informatique en nuage", epoque: 6, requis: ['internet', 'automatisation'], cout: { savoir: 260000, donnees: 2000 }, effet: { horsLigne: 12 }, texte: 'Votre peuple continue jusqu\'à 12 heures sans vous (au lieu de 8).' },
+  // Ère spatiale
+  fusees: { nom: 'Les fusées', epoque: 7, cout: { savoir: 500000, fer: 60000, donnees: 4000 }, effet: { debloque: ['ingenieurSpatial', 'res:alliages'] }, texte: 'Les ingénieurs spatiaux fabriquent des alliages légers.' },
+  satellites: { nom: 'Les satellites', epoque: 7, requis: ['fusees'], cout: { savoir: 520000, alliages: 300, donnees: 4000 }, effet: { multi: { donnees: 0.4, or: 0.2 }, debloque: ['observatoireSpatial'] }, texte: 'Données +40 %, or +20 %. On peut bâtir des observatoires spatiaux.' },
+  alliagesLegers: { nom: 'Les alliages de titane', epoque: 7, requis: ['fusees'], cout: { savoir: 520000, alliages: 400, fer: 50000 }, effet: { multi: { alliages: 0.5 } }, texte: 'Alliages +50 %.' },
+  stationSpatiale: { nom: 'La station spatiale', epoque: 7, requis: ['satellites'], cout: { savoir: 600000, alliages: 800, donnees: 6000 }, effet: { debloque: ['habitatOrbital', 'moduleStockage', 'astronaute'] }, texte: 'On peut bâtir des habitats orbitaux et des modules de stockage. Les astronautes s\'entraînent.' },
+  hydroponie: { nom: "L'hydroponie", epoque: 7, requis: ['satellites'], cout: { savoir: 560000, alliages: 500, nourriture: 150000 }, effet: { debloque: ['serreHydro'] }, texte: 'On peut bâtir des serres hydroponiques.' },
+  fusionInv: { nom: 'La fusion nucléaire', epoque: 7, requis: ['alliagesLegers'], cout: { savoir: 700000, alliages: 1200, donnees: 8000 }, effet: { debloque: ['fusion'] }, texte: 'On peut bâtir des centrales à fusion : énormément de courant.' },
+  programmeSpatial: { nom: 'Le programme spatial', epoque: 7, requis: ['stationSpatiale', 'fusionInv'], cout: { savoir: 800000, alliages: 1500, donnees: 10000 }, effet: { debloque: ['chantier:moteurs', 'chantier:reservoirs', 'chantier:navigation', 'chantier:capsule', 'chantier:lancement'] }, texte: 'La fusée peut se construire : 5 étages, le dernier est le lancement.' },
 };
 
 // Grands chantiers : payés en 10 tranches, ils donnent un bonus permanent une fois achevés.
@@ -176,6 +243,14 @@ export const CHANTIERS = {
   phare: { nom: 'Le Grand Phare', epoque: 1, cout: { pierre: 960, bronze: 140, savoir: 285 }, effet: { multi: { savoir: 0.25 }, cap: { savoir: 200 } }, texte: 'Savoir +25 % et +200 de savoir conservé.' },
   cathedrale: { nom: 'La Cathédrale', epoque: 2, cache: true, cout: { pierre: 1920, fer: 160, or: 240 }, effet: { multiTout: 0.15 }, texte: 'Toute la production +15 %.' },
   exposition: { nom: 'L\'Exposition universelle', epoque: 4, cache: true, cout: { fer: 4000, pierre: 6000, charbon: 1200, or: 2500 }, effet: { multiTout: 0.25 }, texte: 'Toute la production +25 %.' },
+  grandBarrage: { nom: 'Le Grand Barrage', epoque: 5, cache: true, cout: { pierre: 60000, fer: 20000, or: 15000 }, effet: { multiTout: 0.25, courant: 25 }, texte: 'Toute la production +25 % et +25 ⚡ de courant.' },
+  reseauMondial: { nom: 'Le Réseau mondial', epoque: 6, cache: true, cout: { fer: 80000, donnees: 15000, or: 20000 }, effet: { multiTout: 0.3 }, texte: 'Toute la production +30 %.' },
+  // La fusée, en 5 étages : le lancement vient en dernier.
+  moteurs: { nom: '🚀 Fusée : les moteurs', epoque: 7, cache: true, cout: { fer: 120000, alliages: 3000 }, effet: { multi: { alliages: 0.1 } }, texte: 'Premier étage de la fusée. Alliages +10 %.' },
+  reservoirs: { nom: '🚀 Fusée : les réservoirs', epoque: 7, cache: true, cout: { fer: 100000, alliages: 2500, nourriture: 200000 }, effet: { multi: { alliages: 0.1 } }, texte: 'Deuxième étage. Alliages +10 %.' },
+  navigation: { nom: '🚀 Fusée : la navigation', epoque: 7, cache: true, cout: { donnees: 30000, alliages: 1500, savoir: 400000 }, effet: { multi: { donnees: 0.2 } }, texte: 'Les ordinateurs de bord. Données +20 %.' },
+  capsule: { nom: '🚀 Fusée : la capsule', epoque: 7, cache: true, cout: { alliages: 3500, or: 40000 }, effet: { multiTout: 0.1 }, texte: 'Là où voyageront les astronautes. Toute la production +10 %.' },
+  lancement: { nom: '🚀 Le lancement', epoque: 7, cache: true, requis: ['moteurs', 'reservoirs', 'navigation', 'capsule'], cout: { alliages: 8000, donnees: 60000, savoir: 1200000 }, effet: {}, texte: 'Après les 4 étages : le compte à rebours. La fusée décolle et une nouvelle ère commence.' },
   coupole: { nom: 'La Grande Coupole', epoque: 3, cache: true, cout: { pierre: 6000, oeuvres: 400, or: 1500 }, effet: { multiTout: 0.2 }, texte: 'Toute la production +20 %.' },
 };
 export const TRANCHES = 10;
@@ -243,7 +318,32 @@ export const JALONS = [
   { epoque: 4, nom: 'Le train arrive', type: 'batiment', id: 'gare', n: 2 },
   { epoque: 4, nom: 'L\'Exposition universelle', type: 'chantier', id: 'exposition' },
   { epoque: 4, nom: 'Les nouvelles vont vite', type: 'invention', id: 'telegraphe' },
+
+  { epoque: 5, nom: 'La fée électricité', type: 'invention', id: 'electricite' },
+  { epoque: 5, nom: 'Une métropole', type: 'habitants', n: 280 },
+  { epoque: 5, nom: 'Le réseau tient', type: 'courant', n: 30 },
+  { epoque: 5, nom: 'Des savants partout', type: 'batiment', id: 'laboratoire', n: 3 },
+  { epoque: 5, nom: 'Sur les ondes', type: 'invention', id: 'radio' },
+  { epoque: 5, nom: 'Le Grand Barrage', type: 'chantier', id: 'grandBarrage' },
+
+  { epoque: 6, nom: 'Le premier ordinateur', type: 'invention', id: 'ordinateur' },
+  { epoque: 6, nom: 'Une mégapole', type: 'habitants', n: 420 },
+  { epoque: 6, nom: 'Des montagnes de données', type: 'cumul', res: 'donnees', n: 20000 },
+  { epoque: 6, nom: 'Le monde en ligne', type: 'invention', id: 'internet' },
+  { epoque: 6, nom: 'Les machines travaillent seules', type: 'invention', id: 'automatisation' },
+  { epoque: 6, nom: 'Le Réseau mondial', type: 'chantier', id: 'reseauMondial' },
+
+  { epoque: 7, nom: 'Premier satellite', type: 'invention', id: 'satellites' },
+  { epoque: 7, nom: 'Une ville dans le ciel', type: 'habitants', n: 600 },
+  { epoque: 7, nom: 'Les moteurs', type: 'chantier', id: 'moteurs' },
+  { epoque: 7, nom: 'Les réservoirs', type: 'chantier', id: 'reservoirs' },
+  { epoque: 7, nom: 'La navigation', type: 'chantier', id: 'navigation' },
+  { epoque: 7, nom: 'La capsule', type: 'chantier', id: 'capsule' },
+  { epoque: 7, nom: 'Décollage !', type: 'chantier', id: 'lancement' },
 ];
+
+// Les Reliques : après le lancement de la fusée, on recommence une nouvelle ère avec des bonus permanents.
+export const RELIQUES = { base: 3, parCentHabitants: 1, bonus: 0.05 }; // +5 % de toute la production par Relique
 
 // Événements : de temps en temps, un choix à faire, ou un coup du sort (bonus ou malus) à encaisser.
 export const EVENEMENTS = [
@@ -384,5 +484,46 @@ export const EVENEMENTS = [
     texte: 'Une machine plus économe en charbon : on se l\'arrache.',
     effet: { gain: { savoir: 1500, charbon: 150 } },
   },
+  // Ère électrique
+  { id: 'panne', icone: '🔌', epoque: 5, titre: 'Panne générale', texte: 'Un orage abat des lignes électriques : la ville est plongée dans le noir.',
+    effet: { bonusTemps: { res: 'tout', multi: -0.3, secondes: 120 } },
+    parade: { batiments: ['barrage'], texte: 'Le barrage reprend le relais : la panne est deux fois moins grave.' } },
+  { id: 'krach', icone: '📉', epoque: 5, titre: 'Krach à la Bourse', texte: 'Les cours s\'effondrent : les banques ferment, les usines licencient.',
+    choix: [
+      { texte: 'Lancer de grands travaux', effet: { gain: { or: -3000 }, bonusTemps: { res: 'tout', multi: 0.2, secondes: 240 } }, resultat: '−3 000 or, mais tout le monde a du travail : production +20 % pendant 4 minutes.' },
+      { texte: 'Attendre que ça passe', effet: { bonusTemps: { res: 'or', multi: -0.5, secondes: 300 } }, resultat: 'Or −50 % pendant 5 minutes.' },
+    ] },
+  { id: 'grippe', icone: '🤧', epoque: 5, titre: 'Une grippe redoutable', texte: 'Une épidémie de grippe fait le tour du monde.',
+    effet: { pauseNaissances: 180 },
+    parade: { batiments: ['laboratoire'], texte: 'Les laboratoires aident à soigner : la pause dure deux fois moins longtemps.' } },
+  { id: 'expoElec', icone: '💡', epoque: 5, titre: "Une exposition d'électricité", texte: 'Tout le monde vient admirer les ampoules, les moteurs et les téléphones.',
+    effet: { gain: { savoir: 8000, or: 2000 } } },
+  // Ère numérique
+  { id: 'an2000', icone: '📅', epoque: 6, titre: 'Le bogue de l\'an 2000', texte: 'Les vieux programmes risquent de confondre 2000 avec 1900.',
+    choix: [
+      { texte: 'Tout vérifier', effet: { gain: { donnees: -300, savoir: 20000 } }, resultat: '−300 données, mais les programmes sont réparés et on apprend beaucoup : +20 000 savoir.' },
+      { texte: 'Croiser les doigts', effet: { bonusTemps: { res: 'donnees', multi: -0.5, secondes: 180 } }, resultat: 'Quelques pannes : données −50 % pendant 3 minutes.' },
+    ] },
+  { id: 'virus', icone: '🦠', epoque: 6, titre: 'Un virus informatique', texte: 'Un programme malveillant se répand d\'ordinateur en ordinateur.',
+    effet: { perte: { donnees: 0.4 } },
+    parade: { metier: 'technicien', texte: 'Les techniciens avaient fait des sauvegardes : perte réduite de moitié.' } },
+  { id: 'startup', icone: '🚀', epoque: 6, titre: 'Une jeune pousse', texte: 'Deux amis lancent une entreprise dans un garage. Elle grandit à toute vitesse.',
+    effet: { gain: { or: 15000, donnees: 500 } } },
+  { id: 'blackout', icone: '🌑', epoque: 6, titre: 'Coupure géante', texte: 'Une surcharge fait tomber le réseau électrique de toute une région.',
+    effet: { bonusTemps: { res: 'tout', multi: -0.3, secondes: 120 } },
+    parade: { batiments: ['solaire'], texte: 'Les champs solaires tiennent bon : la coupure est deux fois moins grave.' } },
+  // Ère spatiale
+  { id: 'meteorite', icone: '☄️', epoque: 7, titre: 'Une pluie de micrométéorites', texte: 'Des grains de poussière filent à toute allure et abîment les panneaux.',
+    effet: { perte: { alliages: 0.3 } },
+    parade: { batiments: ['observatoireSpatial'], texte: 'L\'observatoire les avait vues venir : perte réduite de moitié.' } },
+  { id: 'eclipse', icone: '🌘', epoque: 7, titre: 'Une éclipse de Soleil', texte: 'La Lune passe devant le Soleil : un moment rare pour les savants.',
+    effet: { gain: { savoir: 60000 } } },
+  { id: 'tempeteSolaire', icone: '🌞', epoque: 7, titre: 'Une tempête solaire', texte: 'Le Soleil projette des particules qui perturbent les satellites.',
+    choix: [
+      { texte: 'Mettre les satellites à l\'abri', effet: { bonusTemps: { res: 'donnees', multi: -0.4, secondes: 120 } }, resultat: 'Données −40 % pendant 2 minutes, mais rien de cassé.' },
+      { texte: 'Continuer les mesures', effet: { gain: { alliages: -300, savoir: 80000 } }, resultat: '−300 alliages (un satellite abîmé), +80 000 savoir.' },
+    ] },
+  { id: 'eau', icone: '💧', epoque: 7, titre: 'De la glace sur la Lune', texte: 'Les sondes confirment de la glace d\'eau au fond de cratères toujours à l\'ombre.',
+    effet: { gain: { donnees: 3000 }, bonusTemps: { res: 'alliages', multi: 0.3, secondes: 240 } } },
 ];
 export const EVENEMENT_INTERVALLE = [240, 420]; // secondes entre deux événements
