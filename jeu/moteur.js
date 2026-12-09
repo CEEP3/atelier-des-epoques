@@ -3,7 +3,7 @@
 
 import {
   EPOQUES, RESSOURCES, POPULATION, FEU, CLIC, METIERS, BATIMENTS, INVENTIONS, CHANTIERS, TRANCHES,
-  CARAVANE, EXPEDITIONS, MECENAT, JALONS, EVENEMENTS, EVENEMENT_INTERVALLE,
+  CARAVANE, EXPEDITIONS, MECENAT, RELIQUES, JALONS, EVENEMENTS, EVENEMENT_INTERVALLE,
 } from './donnees.js';
 
 export const VERSION = 1;
@@ -35,6 +35,9 @@ export function etatInitial() {
     evenementPare: false,
     fiches: {},
     commandeFin: 0,
+    automate: false,
+    reliques: 0,
+    ere: 1,
     pauseNaissances: 0,
     prochainEvenement: 150,
     journal: [],
@@ -119,6 +122,7 @@ export function effets(e) {
   const M = {
     multi: {}, multiMetier: {}, multiBatiment: {}, clic: 1, feu: 1, logementHutte: 0, cap: {}, conso: 1,
     caravaneDuree: 1, caravaneGain: 0, multiTout: 0, fumees: 0, caravanes: 0,
+    courantProd: 0, courantConso: 0, horsLigne: 8,
   };
   const appliquer = (eff, fois = 1) => {
     if (!eff) return;
@@ -135,10 +139,21 @@ export function effets(e) {
     if (eff.multiTout) M.multiTout += eff.multiTout * fois;
     if (eff.fumees) M.fumees += eff.fumees * fois;
     if (eff.caravanes) M.caravanes += eff.caravanes * fois;
+    if (eff.courant > 0) M.courantProd += eff.courant * fois;
+    if (eff.courant < 0) M.courantConso -= eff.courant * fois;
+    if (eff.horsLigne) M.horsLigne = Math.max(M.horsLigne, eff.horsLigne);
   };
   for (const id of Object.keys(e.inventions)) appliquer(INVENTIONS[id]?.effet);
   for (const [id, n] of Object.entries(e.chantiers)) if (n >= TRANCHES) appliquer(CHANTIERS[id].effet);
-  for (const [id, n] of Object.entries(e.batiments)) if (n) appliquer(BATIMENTS[id].effet, n);
+  for (const [id, n] of Object.entries(e.batiments)) {
+    if (!n) continue;
+    const b = BATIMENTS[id];
+    // Sans combustible, une usine ou une centrale ne produit rien (ni courant, ni fumée).
+    if (Object.keys(b.effet.consomme || {}).some((c) => e.res[c] <= 0)) continue;
+    appliquer(b.effet, n);
+  }
+  for (const [id, n] of Object.entries(e.metiers)) if (n && METIERS[id]?.courant) M.courantProd += METIERS[id].courant * n;
+  M.multiTout += RELIQUES.bonus * (e.reliques || 0);
   return M;
 }
 
@@ -167,7 +182,8 @@ function bonusTemporaire(e, res) {
 export function taux(e, M = effets(e)) {
   const prod = {}, conso = {};
   const ajouter = (t, k, v) => { t[k] = (t[k] || 0) + v; };
-  const multiRes = (res) => Math.max(0, 1 + (M.multi[res] || 0) + (res === 'feu' ? 0 : M.multiTout) + bonusTemporaire(e, res));
+  const fc = facteurCourant(M);
+  const multiRes = (res) => Math.max(0, 1 + (M.multi[res] || 0) + (res === 'feu' ? 0 : M.multiTout) + bonusTemporaire(e, res)) * (res === 'feu' ? 1 : fc);
   for (const [id, m] of Object.entries(METIERS)) {
     const n = e.metiers[id];
     if (!n) continue;
@@ -318,8 +334,12 @@ export function inventer(e, id) {
   return true;
 }
 
+// Un chantier qui en demande d'autres (le lancement de la fusée) attend qu'ils soient finis.
+export const chantierPret = (e, id) => (CHANTIERS[id].requis || []).every((r) => e.chantiers[r] >= TRANCHES);
+
 export function contribuer(e, id) {
   if (!estVisible(e, 'chantier', id) || e.chantiers[id] >= TRANCHES) return false;
+  if (!chantierPret(e, id)) return false;
   const cout = coutTranche(id);
   if (!peutPayer(e, cout)) return false;
   payer(e, cout);
@@ -357,6 +377,13 @@ export function commanderOeuvre(e, id) {
   noter(e, `Mécénat : ${c.nom.toLowerCase()} est achevée. ${c.texte}`, 'chantier');
   return true;
 }
+
+// Réseau électrique : si les centrales ne couvrent pas la consommation, coupures (production ralentie jusqu'à −50 %).
+export function facteurCourant(M) {
+  if (!M.courantConso) return 1;
+  return 0.5 + 0.5 * Math.min(1, M.courantProd / M.courantConso);
+}
+export const horsLigneMax = (e) => effets(e).horsLigne * 3600;
 
 // Fumées des usines (moins les parcs) : elles ralentissent les naissances.
 export const FUMEE_RALENTIT = 0.08; // par usine non compensée
@@ -450,6 +477,7 @@ export function jalonAtteint(e, j) {
     case 'cumul': return (e.cumulEpoque[j.res] || 0) >= j.n;
     case 'chantier': return j.id ? e.chantiers[j.id] >= TRANCHES : Object.values(e.chantiers).filter((n) => n >= TRANCHES).length >= j.n;
     case 'caravanes': return e.caravanesRevenues >= j.n;
+    case 'courant': return effets(e).courantProd >= j.n;
     case 'expeditions': return (e.expeditionsRevenues || 0) >= j.n;
     default: return false;
   }
@@ -458,6 +486,7 @@ export function progressionJalon(e, j) {
   const v = {
     habitants: e.habitants, batiment: e.batiments[j.id], metier: e.metiers[j.id], stock: e.res[j.res],
     cumul: e.cumulEpoque[j.res] || 0, caravanes: e.caravanesRevenues, expeditions: e.expeditionsRevenues || 0,
+    courant: j.type === 'courant' ? effets(e).courantProd : undefined,
   }[j.type];
   if (j.type === 'chantier' && j.id) return { actuel: e.chantiers[j.id], cible: TRANCHES };
   return v === undefined ? null : { actuel: Math.floor(v), cible: j.n };
@@ -502,6 +531,9 @@ export function tick(e, dt, horsLigne = false) {
     e.res[res] = Math.min(caps[res], Math.max(0, e.res[res] + p - c));
   }
   e.feu = Math.min(FEU.max, Math.max(0, e.feu + ((prod.feu || 0) - (conso.feu || 0)) * dt));
+
+  // Automatisation : les habitants sans métier en reçoivent un tout seuls.
+  if (e.automate && e.debloque.automate && libres(e) > 0) repartirLibres(e);
 
   // Naissances
   const pause = e.pauseNaissances && e.temps < e.pauseNaissances;
@@ -566,7 +598,7 @@ export function tick(e, dt, horsLigne = false) {
 
 // Rattrape le temps passé hors du jeu (plafonné), par pas d'une seconde.
 export function rattraper(e, secondes) {
-  const s = Math.min(HORS_LIGNE_MAX, Math.max(0, Math.floor(secondes)));
+  const s = Math.min(horsLigneMax(e), Math.max(0, Math.floor(secondes)));
   if (s < 5) return null;
   const avant = { ...e.res };
   const habitantsAvant = e.habitants;
@@ -577,6 +609,20 @@ export function rattraper(e, secondes) {
     if (d) gains[k] = d;
   }
   return { secondes: s, gains, habitants: e.habitants - habitantsAvant };
+}
+
+// --------------------------------------------------------------- Nouvelle ère (après le lancement)
+export const fuseeLancee = (e) => e.chantiers.lancement >= TRANCHES;
+export const reliquesGagnees = (e) => RELIQUES.base + Math.floor(e.habitants / 100) * RELIQUES.parCentHabitants;
+// On recommence à la Préhistoire, avec les Reliques (bonus permanents) ; le carnet d'histoire est gardé.
+export function nouvelleEre(e) {
+  if (!fuseeLancee(e)) return null;
+  const n = etatInitial();
+  n.reliques = (e.reliques || 0) + reliquesGagnees(e);
+  n.ere = (e.ere || 1) + 1;
+  n.fiches = e.fiches || {};
+  noter(n, `Une nouvelle ère commence (ère n°${n.ere}) : ${n.reliques} Relique${n.reliques > 1 ? 's' : ''}, toute la production +${Math.round(n.reliques * RELIQUES.bonus * 100)} %.`, 'epoque');
+  return n;
 }
 
 // --------------------------------------------------------------- Sauvegarde

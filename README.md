@@ -33,7 +33,11 @@ ligne.
 Époques jouables : Préhistoire, Antiquité, Moyen Âge et **Renaissance** (œuvres d'art 🎨, artistes, imprimeurs,
 navigateurs, mécénat, expéditions maritimes côtières ou au grand large, Grande Coupole) et **Révolution industrielle**
 (charbon ⚫, usines à vapeur arrêtées si le charbon manque, fumées qui ralentissent les naissances, parcs, gares,
-Exposition universelle). À venir : Ère électrique, Ère numérique, Ère spatiale.
+Exposition universelle), **Ère électrique** (réseau ⚡ : si les centrales ne couvrent pas la consommation,
+coupures et production ralentie ; barrages, laboratoires, radio), **Ère numérique** (données 💾, automate qui donne un
+métier aux nouveaux habitants, 12 h hors ligne avec le « nuage », Réseau mondial) et **Ère spatiale** (alliages 🛰️,
+fusée en 5 étages). Après le lancement, une **nouvelle ère** recommence au feu de camp avec des **Reliques** :
++5 % de toute la production chacune, pour toujours (3 Reliques, +1 par centaine d'habitants).
 
 ## Technique
 
@@ -57,5 +61,6 @@ node outils/simulation.mjs --verbeux            # détail jalon par jalon
 node outils/simulation.mjs --arret 50 --sortie partie.json   # sauvegarde d'une partie avancée
 ```
 
-Repères actuels (joueur robot très efficace) : Préhistoire ≈ 11 min, Antiquité ≈ 23 min, Moyen Âge ≈ 24 min, Renaissance ≈ 25 min, Révolution industrielle ≈ 30 min.
+Repères actuels (joueur robot très efficace) : Préhistoire ≈ 11 min, Antiquité ≈ 23 min, Moyen Âge ≈ 24 min, Renaissance ≈ 25 min, Révolution industrielle ≈ 30 min, Ère électrique ≈ 21 min, Ère numérique ≈ 38 min,
+Ère spatiale ≈ 20 min (lancement de la fusée vers 3 h 13 de jeu).
 Un vrai joueur met nettement plus longtemps.

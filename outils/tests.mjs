@@ -123,7 +123,7 @@ test('chaque amélioration garde au moins l\'effet de l\'ancien bâtiment', asyn
       if (a.logement) assert.ok(b.effet.logement > a.logement, `${id} loge plus que ${ancien}`);
       for (const [r, v] of Object.entries(a.cap || {})) assert.ok((b.effet.cap || {})[r] >= v, `${id} stocke au moins autant de ${r} que ${ancien}`);
       for (const [r, v] of Object.entries(a.produit || {})) assert.ok((b.effet.produit || {})[r] > v, `${id} produit plus de ${r} que ${ancien}`);
-      assert.equal(BATIMENTS[ancien].epoque, b.epoque - 1, `${ancien} vient de l'époque précédente`);
+      assert.ok(BATIMENTS[ancien].epoque < b.epoque, `${ancien} vient d'une époque précédente`);
     }
   }
 });
@@ -207,6 +207,40 @@ test('Révolution industrielle : usines au charbon et fumées', () => {
   assert.equal(M.vitesseNaissances(e), 1, 'un parc efface les fumées');
   e.res.charbon = 0;
   assert.ok(!(M.taux(e).prod.fer > 0), 'sans charbon, les usines s\'arrêtent');
+});
+
+test('Ère électrique : coupures si le courant manque', () => {
+  const e = M.etatInitial();
+  e.epoque = 5; e.metiers.bucheron = 2; e.habitants = 2; e.batiments.laboratoire = 4;
+  const sans = M.taux(e).prod.bois;
+  assert.ok(M.facteurCourant(M.effets(e)) < 1, 'déficit de courant');
+  e.batiments.barrage = 1;
+  assert.equal(M.facteurCourant(M.effets(e)), 1, 'le barrage couvre la consommation');
+  assert.ok(M.taux(e).prod.bois > sans, 'plus de coupure');
+});
+
+test('Ère numérique : automate et 12 h hors ligne', () => {
+  const e = M.etatInitial();
+  e.habitants = 5; e.debloque.automate = true; e.automate = true;
+  M.tick(e, 1);
+  assert.equal(M.libres(e), 0, 'les habitants ont reçu un métier');
+  assert.equal(M.horsLigneMax(e), 8 * 3600);
+  e.inventions.cloud = true;
+  assert.equal(M.horsLigneMax(e), 12 * 3600);
+});
+
+test('Ère spatiale : le lancement attend les 4 étages, puis nouvelle ère avec Reliques', () => {
+  const e = M.etatInitial();
+  e.epoque = 7; e.debloque.chantiers = true; e.debloque['chantier:lancement'] = true;
+  for (const k of Object.keys(e.res)) e.res[k] = 1e7;
+  assert.equal(M.contribuer(e, 'lancement'), false, 'pas avant les étages');
+  for (const id of ['moteurs', 'reservoirs', 'navigation', 'capsule']) e.chantiers[id] = 10;
+  e.chantiers.lancement = 10; e.habitants = 450; e.fiches = { 'epoque:0': 1 };
+  const n = M.nouvelleEre(e);
+  assert.equal(n.epoque, 0); assert.equal(n.ere, 2);
+  assert.equal(n.reliques, 3 + 4);
+  assert.deepEqual(n.fiches, { 'epoque:0': 1 }, 'le carnet est gardé');
+  assert.ok(Math.abs(M.effets(n).multiTout - 0.35) < 1e-9, '+5 % par Relique');
 });
 
 const D = await import('../jeu/donnees.js');

@@ -415,4 +415,230 @@ export const FICHES = {
     titre: 'Les brevets',
     texte: 'Un brevet protège une invention : pendant quelques années, seul l\'inventeur peut l\'exploiter. James Watt a déposé un célèbre brevet pour sa machine à vapeur en 1769.',
   },
+
+  // ------------------------------------------------------------------ Ère électrique
+  'epoque:5': {
+    titre: "L'Ère électrique",
+    texte: "À la fin du XIXe siècle, l'électricité entre dans les usines, les rues puis les maisons. Elle éclaire, fait tourner des moteurs et transporte la voix. Au XXe siècle, presque toutes les villes sont reliées à un réseau électrique.",
+  },
+  'batiment:immeubleModerne': {
+    titre: "Les immeubles modernes",
+    texte: "Grâce au béton armé et à l'ascenseur, on construit des immeubles de plus en plus hauts, avec l'eau courante, l'électricité et le chauffage. Le confort entre dans les logements des villes.",
+  },
+  'batiment:entrepotFrigo': {
+    titre: "Le froid artificiel",
+    texte: "À la fin du XIXe siècle, des machines frigorifiques permettent de garder la viande et les fruits pendant des semaines. Des navires réfrigérés transportent même de la viande d'un bout à l'autre du monde.",
+  },
+  'batiment:laboratoire': {
+    titre: "Les grands laboratoires",
+    texte: "Au XXe siècle, la recherche se fait de plus en plus en équipe, dans de grands laboratoires. Marie Curie, à Paris, y étudie la radioactivité et reçoit deux prix Nobel, en 1903 et en 1911.",
+  },
+  'batiment:centrale': {
+    titre: "Les centrales électriques",
+    texte: "Une centrale transforme une énergie en électricité. Dans une centrale au charbon, la chaleur fait bouillir de l'eau, et la vapeur fait tourner une turbine reliée à un alternateur. En 1882, Thomas Edison ouvre une des premières centrales, à New York.",
+  },
+  'batiment:barrage': {
+    titre: "Les barrages",
+    texte: "Un barrage retient l'eau d'une rivière. En tombant, l'eau fait tourner des turbines qui produisent de l'électricité, sans brûler de charbon. C'est l'hydroélectricité.",
+  },
+  'invention:electricite': {
+    titre: "L'électricité",
+    texte: "Au XIXe siècle, des savants comme Michael Faraday découvrent comment produire de l'électricité avec des aimants et des fils de cuivre. C'est le principe de la dynamo et de l'alternateur, toujours utilisé aujourd'hui.",
+  },
+  'invention:ampoule': {
+    titre: "L'ampoule",
+    texte: "Vers 1879, Thomas Edison aux États-Unis et Joseph Swan en Angleterre mettent au point des ampoules à filament qui durent longtemps. La lumière électrique remplace peu à peu les lampes à gaz et à pétrole.",
+  },
+  'invention:moteurElectrique': {
+    titre: "Le moteur électrique",
+    texte: "Un moteur électrique transforme l'électricité en mouvement. Plus propre et plus souple que la machine à vapeur, il fait tourner les machines des usines, les tramways, puis les machines à laver.",
+  },
+  'invention:betonArme': {
+    titre: "Le béton armé",
+    texte: "Le béton armé est du béton renforcé par des barres d'acier. Il a été mis au point en France au XIXe siècle, notamment par Joseph Monier, un jardinier qui voulait des bacs à fleurs plus solides.",
+  },
+  'invention:refrigeration': {
+    titre: "La réfrigération",
+    texte: "Le réfrigérateur électrique entre dans les maisons au XXe siècle. Garder les aliments au froid limite le gaspillage et les intoxications.",
+  },
+  'invention:telephone': {
+    titre: "Le téléphone",
+    texte: "En 1876, Alexander Graham Bell dépose un brevet pour le téléphone, qui transporte la voix par un fil électrique. Au début, des standardistes branchaient chaque appel à la main.",
+  },
+  'invention:laboratoireInv': {
+    titre: "La science moderne",
+    texte: "Au début du XXe siècle, Albert Einstein bouleverse la physique avec la théorie de la relativité, et d'autres savants découvrent le monde des atomes. Ces découvertes mènent à de nombreuses inventions.",
+  },
+  'invention:hydroelectricite': {
+    titre: "L'hydroélectricité",
+    texte: "Les premières centrales hydroélectriques apparaissent dans les années 1880. Dans les Alpes, on parlait de « houille blanche » : l'eau des montagnes remplaçait le charbon, la « houille noire ».",
+  },
+  'invention:radio': {
+    titre: "La radio",
+    texte: "La radio transmet des sons par des ondes, sans fil. Guglielmo Marconi réalise des liaisons sans fil à la fin du XIXe siècle, et en 1901 un signal traverse l'Atlantique. Dans les années 1920, les premières émissions régulières arrivent dans les foyers.",
+  },
+  'evenement:panne': {
+    titre: "Les pannes de courant",
+    texte: "Une ville moderne dépend entièrement de l'électricité. Lors d'une grande panne, les trains, les ascenseurs et les feux de circulation s'arrêtent. Les réseaux sont donc reliés entre eux pour se secourir.",
+  },
+  'evenement:krach': {
+    titre: "Le krach de 1929",
+    texte: "En octobre 1929, la Bourse de New York s'effondre. La crise qui suit, la Grande Dépression, plonge des millions de personnes dans le chômage. Aux États-Unis, le président Roosevelt lance de grands travaux pour relancer l'économie.",
+  },
+  'evenement:grippe': {
+    titre: "La grippe de 1918",
+    texte: "À la fin de la Première Guerre mondiale, une grippe, appelée « grippe espagnole », fait le tour du monde. Elle a tué des dizaines de millions de personnes entre 1918 et 1919.",
+  },
+  'evenement:expoElec': {
+    titre: "Les expositions d'électricité",
+    texte: "À la fin du XIXe siècle, des expositions internationales d'électricité, comme celle de Paris en 1881, font découvrir au public les ampoules, les moteurs et le téléphone.",
+  },
+
+  // ------------------------------------------------------------------ Ère numérique
+  'epoque:6': {
+    titre: "L'Ère numérique",
+    texte: "Dans la seconde moitié du XXe siècle, les ordinateurs deviennent de plus en plus petits et puissants. Avec Internet puis les téléphones portables, l'information circule en un instant dans le monde entier.",
+  },
+  'batiment:tour': {
+    titre: "Les gratte-ciel",
+    texte: "Les premiers gratte-ciel apparaissent à Chicago et New York à la fin du XIXe siècle. Aujourd'hui, le Burj Khalifa, à Dubaï, dépasse 800 mètres de haut.",
+  },
+  'batiment:centreLogistique': {
+    titre: "Les entrepôts géants",
+    texte: "Dans les grands centres logistiques, des ordinateurs savent où se trouve chaque objet. Des robots peuvent apporter les étagères jusqu'aux préparateurs de commandes.",
+  },
+  'batiment:centreDonnees': {
+    titre: "Les centres de données",
+    texte: "Un centre de données est un bâtiment rempli d'ordinateurs, appelés serveurs, qui stockent des photos, des vidéos et des sites web. Ils consomment beaucoup d'électricité, en partie pour se refroidir.",
+  },
+  'batiment:serreAuto': {
+    titre: "Les serres automatisées",
+    texte: "Dans une serre moderne, des capteurs mesurent la chaleur, l'humidité et la lumière, et des ordinateurs règlent l'arrosage et l'aération. Les Pays-Bas sont célèbres pour leurs immenses serres.",
+  },
+  'batiment:solaire': {
+    titre: "L'énergie solaire",
+    texte: "Un panneau solaire transforme directement la lumière du Soleil en électricité. Les premiers ont servi dans l'espace, sur des satellites, à la fin des années 1950. Aujourd'hui, de grands champs solaires alimentent des villes entières.",
+  },
+  'invention:transistor': {
+    titre: "Le transistor",
+    texte: "Inventé en 1947 aux États-Unis, le transistor est un minuscule interrupteur électronique. Une puce d'ordinateur actuelle en contient des milliards, plus petits qu'un virus.",
+  },
+  'invention:ordinateur': {
+    titre: "Les premiers ordinateurs",
+    texte: "Les premiers ordinateurs électroniques, dans les années 1940, remplissaient des salles entières. L'ENIAC, aux États-Unis, pesait environ 30 tonnes. Un téléphone actuel est des millions de fois plus puissant.",
+  },
+  'invention:gratteCiel': {
+    titre: "Monter toujours plus haut",
+    texte: "Deux inventions ont rendu possibles les gratte-ciel : la charpente en acier et l'ascenseur de sécurité, présenté par Elisha Otis en 1854. Sans ascenseur, personne ne voudrait monter 50 étages à pied !",
+  },
+  'invention:logistique': {
+    titre: "Le conteneur",
+    texte: "En 1956, l'Américain Malcolm McLean fait naviguer des conteneurs : de grandes caisses en métal toutes de la même taille, qui passent du bateau au train et au camion sans être ouvertes. Le commerce mondial explose.",
+  },
+  'invention:agricultureAuto': {
+    titre: "L'agriculture de précision",
+    texte: "Avec les satellites et les capteurs, un agriculteur sait quelle partie de son champ a besoin d'eau ou d'engrais. Certains tracteurs se conduisent seuls grâce au GPS.",
+  },
+  'invention:solaireInv': {
+    titre: "La cellule photovoltaïque",
+    texte: "En 1839, le Français Edmond Becquerel découvre que la lumière peut produire un courant électrique. La première cellule solaire vraiment utile est fabriquée en 1954 aux États-Unis.",
+  },
+  'invention:automatisation': {
+    titre: "Les robots",
+    texte: "Le mot « robot » vient d'une pièce de théâtre tchèque de 1920, de Karel Čapek. Les premiers robots industriels arrivent dans les usines automobiles au début des années 1960.",
+  },
+  'invention:internet': {
+    titre: "Internet et le Web",
+    texte: "Internet est né de réseaux d'ordinateurs reliés aux États-Unis à la fin des années 1960. En 1989, au CERN, près de Genève, Tim Berners-Lee invente le World Wide Web, les pages reliées par des liens.",
+  },
+  'invention:cloud': {
+    titre: "L'informatique en nuage",
+    texte: "Avec le « nuage », vos photos et vos fichiers ne sont plus seulement dans votre appareil : ils sont gardés dans des centres de données, et on peut les retrouver de n'importe où.",
+  },
+  'evenement:an2000': {
+    titre: "Le bogue de l'an 2000",
+    texte: "Pour gagner de la place, de vieux programmes notaient l'année avec deux chiffres : « 99 » pour 1999. On craignait qu'en 2000 ils se croient en 1900. Un énorme travail de vérification a évité la plupart des problèmes.",
+  },
+  'evenement:virus': {
+    titre: "Les virus informatiques",
+    texte: "Un virus informatique est un programme qui se recopie tout seul d'un ordinateur à l'autre. Pour s'en protéger : des mises à jour, un antivirus, et des sauvegardes régulières.",
+  },
+  'evenement:startup': {
+    titre: "Les entreprises nées dans un garage",
+    texte: "Plusieurs grandes entreprises de l'informatique ont démarré toutes petites. Hewlett-Packard est née en 1939 dans un garage de Palo Alto, en Californie, aujourd'hui considéré comme le berceau de la Silicon Valley.",
+  },
+  'evenement:blackout': {
+    titre: "Les grandes coupures",
+    texte: "En 2003, une immense panne a privé d'électricité environ 50 millions de personnes dans le nord-est des États-Unis et au Canada. Un incident sur une ligne s'était propagé de proche en proche.",
+  },
+
+  // ------------------------------------------------------------------ Ère spatiale
+  'epoque:7': {
+    titre: "L'Ère spatiale",
+    texte: "Le 4 octobre 1957, l'Union soviétique lance Spoutnik 1, le premier satellite artificiel. Quatre ans plus tard, en 1961, Youri Gagarine devient le premier humain dans l'espace. En 1969, Neil Armstrong et Buzz Aldrin marchent sur la Lune.",
+  },
+  'batiment:habitatOrbital': {
+    titre: "Vivre dans l'espace",
+    texte: "Depuis 2000, des astronautes vivent en permanence à bord de la Station spatiale internationale, qui fait le tour de la Terre en environ 90 minutes, à environ 400 km d'altitude.",
+  },
+  'batiment:moduleStockage': {
+    titre: "Les cargos spatiaux",
+    texte: "Des vaisseaux cargos sans équipage ravitaillent la Station spatiale internationale en nourriture, en eau, en air et en matériel. Chaque gramme envoyé dans l'espace coûte très cher.",
+  },
+  'batiment:observatoireSpatial': {
+    titre: "Les télescopes spatiaux",
+    texte: "Au-dessus de l'atmosphère, la vue est bien plus nette. Le télescope Hubble, lancé en 1990, et le télescope James-Webb, lancé fin 2021, observent des galaxies très lointaines.",
+  },
+  'batiment:serreHydro': {
+    titre: "Cultiver sans terre",
+    texte: "En hydroponie, les racines baignent dans de l'eau enrichie en nutriments, sans terre. Des astronautes ont déjà fait pousser de la salade à bord de la Station spatiale internationale, et l'ont mangée.",
+  },
+  'batiment:fusion': {
+    titre: "La fusion nucléaire",
+    texte: "La fusion est la réaction qui fait briller le Soleil : des noyaux d'atomes très légers s'unissent en libérant énormément d'énergie. Sur Terre, des chercheurs essaient de la maîtriser, par exemple avec le projet ITER en Provence.",
+  },
+  'invention:fusees': {
+    titre: "Les fusées",
+    texte: "Une fusée avance en éjectant des gaz très chauds vers l'arrière. Au début du XXe siècle, Constantin Tsiolkovski en Russie, puis Robert Goddard aux États-Unis, ont posé les bases du vol spatial.",
+  },
+  'invention:satellites': {
+    titre: "Les satellites",
+    texte: "Des milliers de satellites tournent autour de la Terre. Ils servent à prévoir la météo, à téléphoner, à regarder la télévision et à se repérer avec le GPS.",
+  },
+  'invention:alliagesLegers': {
+    titre: "Les alliages légers",
+    texte: "Dans l'espace, chaque kilo compte. Les fusées et les satellites utilisent des alliages légers et solides, à base d'aluminium ou de titane, et des matériaux composites.",
+  },
+  'invention:stationSpatiale': {
+    titre: "Les stations spatiales",
+    texte: "La station soviétique Mir a tourné autour de la Terre de 1986 à 2001. La Station spatiale internationale, construite à partir de 1998 par plusieurs pays, est le plus grand objet fabriqué par l'humanité dans l'espace.",
+  },
+  'invention:hydroponie': {
+    titre: "Nourrir les astronautes",
+    texte: "Pour de longs voyages, vers Mars par exemple, les astronautes devront produire une partie de leur nourriture. Les chercheurs testent des serres spatiales où tout est recyclé.",
+  },
+  'invention:fusionInv': {
+    titre: "Le projet ITER",
+    texte: "ITER est un grand réacteur expérimental en construction à Cadarache, en Provence, avec de nombreux pays partenaires. Il doit montrer qu'on peut produire de l'énergie par fusion.",
+  },
+  'invention:programmeSpatial': {
+    titre: "Le programme Apollo",
+    texte: "Avec le programme Apollo, la NASA a envoyé douze astronautes marcher sur la Lune entre 1969 et 1972. La fusée Saturn V mesurait 110 mètres de haut.",
+  },
+  'evenement:meteorite': {
+    titre: "Les micrométéorites",
+    texte: "De minuscules grains de poussière filent dans l'espace à des dizaines de kilomètres par seconde. Les stations spatiales ont des boucliers pour se protéger des impacts.",
+  },
+  'evenement:eclipse': {
+    titre: "Les éclipses",
+    texte: "Lors d'une éclipse totale de Soleil, la Lune cache entièrement le Soleil pendant quelques minutes. En 1919, une éclipse a permis de vérifier une prédiction d'Einstein : la lumière des étoiles est déviée par le Soleil.",
+  },
+  'evenement:tempeteSolaire': {
+    titre: "Les tempêtes solaires",
+    texte: "Le Soleil projette parfois des nuages de particules. En arrivant sur Terre, elles provoquent de magnifiques aurores, mais peuvent aussi perturber les satellites et les réseaux électriques.",
+  },
+  'evenement:eau': {
+    titre: "De l'eau sur la Lune",
+    texte: "Au fond de cratères des pôles de la Lune, jamais éclairés par le Soleil, il fait si froid que de la glace d'eau peut s'y garder. Des sondes en ont trouvé des traces.",
+  },
 };

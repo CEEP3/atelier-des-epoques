@@ -137,6 +137,42 @@ function exposition(x, y, fini, av, nuit) {
   r(x - 24, y - 15, 48, 1, '#5a6470');
 }
 
+// Immeubles modernes et tours : de plus en plus hauts, fenêtres allumées la nuit.
+function tourVerre(x, y, h, nuit, i, couleur) {
+  r(x - 7, y - h, 14, h, couleur);
+  for (let l = 0; l < Math.floor((h - 4) / 5); l++) for (let c = 0; c < 3; c++) r(x - 5 + c * 4, y - h + 3 + l * 5, 2, 2, nuit && stable(i * 31 + l * 3 + c) > 0.4 ? '#ffe08a' : '#5a7090');
+}
+
+function centraleElec(x, y, t, i, marche) {
+  r(x - 12, y - 14, 24, 14, '#7a7a82'); r(x - 10, y - 30, 8, 16, '#9a9aa2'); r(x - 11, y - 31, 10, 2, '#6a6a72');
+  r(x + 4, y - 22, 5, 8, '#5a5a62');
+  if (marche) for (let k = 0; k < 4; k++) {
+    const p = ((t / 1100 + k / 4 + i * 0.37) % 1);
+    r(x - 8 + p * 6, y - 34 - p * 18, 4 + Math.round(p * 5), 3 + Math.round(p * 3), `rgba(235,235,240,${0.8 - p * 0.7})`);
+  }
+}
+
+function antenne(x, y, t) {
+  r(x, y - 34, 2, 34, '#9aa0aa'); r(x - 4, y - 24, 10, 1, '#9aa0aa'); r(x - 3, y - 14, 8, 1, '#9aa0aa');
+  if (Math.floor(t / 600) % 2) r(x, y - 36, 2, 2, '#ff4040');
+}
+
+// La fusée sur son pas de tir : étages ajoutés au fil des chantiers, puis décollage.
+function fusee(x, y, e, t) {
+  const fini = (id) => e.chantiers[id] >= 10;
+  const n = ['moteurs', 'reservoirs', 'navigation', 'capsule'].filter((id) => e.chantiers[id] > 0).length;
+  if (!n) return;
+  r(x - 14, y - 2, 28, 2, '#5a5a62'); r(x + 8, y - 46, 3, 44, '#8a6a3a');
+  let dy = 0;
+  if (fini('lancement')) dy = ((t / 20) % 260);
+  const b = y - 2 - dy;
+  if (e.chantiers.moteurs > 0) { r(x - 5, b - 12, 10, 12, '#e8e8ee'); r(x - 7, b - 4, 2, 4, '#c03030'); r(x + 5, b - 4, 2, 4, '#c03030'); }
+  if (e.chantiers.reservoirs > 0) r(x - 4, b - 26, 8, 14, fini('reservoirs') ? '#f0f0f4' : '#c8c8d0');
+  if (e.chantiers.navigation > 0) { r(x - 3, b - 34, 6, 8, '#d8d8e0'); r(x - 1, b - 31, 2, 2, '#3a5aa0'); }
+  if (e.chantiers.capsule > 0) { r(x - 2, b - 38, 4, 4, '#e8e8ee'); r(x - 1, b - 40, 2, 2, '#c03030'); }
+  if (fini('lancement')) for (let k = 0; k < 5; k++) r(x - 3 + (k % 3) - 1, b + k * 3, 6 - k, 3, k < 2 ? '#ffd040' : '#ff8030');
+}
+
 function temple(x, y) {
   r(x - 16, y - 3, 32, 3, '#d8d0b8'); r(x - 14, y - 5, 28, 2, '#e8e0c8');
   for (let i = 0; i < 5; i++) r(x - 12 + i * 6, y - 19, 3, 14, '#efe8d4');
@@ -264,6 +300,9 @@ export function dessiner(e, t) {
   if (e.chantiers.phare > 0) phare(300, SOL, fini('phare'), av('phare'), t, nuit);
   if (e.epoque >= 2) chateau(30, SOL);
   if (e.chantiers.cathedrale > 0) cathedrale(200, SOL, fini('cathedrale'), av('cathedrale'), nuit);
+  if ((e.batiments.centreDonnees || 0) + (e.batiments.observatoireSpatial || 0) > 0) antenne(18, SOL, t);
+  for (let i = 0; i < Math.min(2, e.batiments.centrale || 0); i++) centraleElec(312 - i * 26, SOL - 4, t, i, e.res.charbon > 0);
+  if (e.epoque >= 7) fusee(150, SOL - 8, e, t);
   if (e.chantiers.exposition > 0) exposition(95, SOL, fini('exposition'), av('exposition'), nuit);
   for (let i = 0; i < Math.min(4, e.batiments.usine || 0); i++) usine(285 - i * 30, SOL - 4, t, i, e.res.charbon > 0);
   if (e.chantiers.coupole > 0) coupole(245, SOL, fini('coupole'), av('coupole'), nuit);
@@ -273,6 +312,9 @@ export function dessiner(e, t) {
   const places = [];
   for (let i = 0; i < 22; i++) places.push(28 + ((i * 53) % 270));
   let k = 0;
+  for (let i = 0; i < Math.min(4, e.batiments.habitatOrbital || 0); i++, k++) tourVerre(places[k], SOL + 2, 52, nuit, i + 40, '#8aa0c0');
+  for (let i = 0; i < Math.min(5, e.batiments.tour || 0); i++, k++) tourVerre(places[k], SOL + 2, 44, nuit, i + 20, '#6a80a0');
+  for (let i = 0; i < Math.min(6, e.batiments.immeubleModerne || 0); i++, k++) tourVerre(places[k], SOL + 2, 32, nuit, i, '#b0a090');
   for (let i = 0; i < Math.min(6, e.batiments.immeubleOuvrier || 0); i++, k++) immeuble(places[k], SOL + 2, nuit, i);
   for (let i = 0; i < Math.min(6, e.batiments.maisonBourgeoise || 0); i++, k++) maisonBourgeoise(places[k], SOL + 3, nuit, i);
   for (let i = 0; i < Math.min(6, e.batiments.maisonPierre); i++, k++) maisonPierre(places[k], SOL + 4, nuit, i);
