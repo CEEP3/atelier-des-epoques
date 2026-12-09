@@ -325,4 +325,94 @@ export const FICHES = {
     titre: 'Les fortunes de la Renaissance',
     texte: 'Certaines familles de marchands et de banquiers, comme les Fugger en Allemagne, étaient plus riches que des rois. Jakob Fugger a même fait construire des logements pour les pauvres à Augsbourg, qui existent encore.',
   },
+
+  // ------------------------------------------------------------------ Révolution industrielle
+  'epoque:4': {
+    titre: 'La Révolution industrielle',
+    texte: 'Elle commence en Grande-Bretagne vers 1760, puis gagne l\'Europe et l\'Amérique au XIXe siècle. Les machines, mues par la vapeur et le charbon, remplacent peu à peu le travail à la main. Les usines attirent les paysans vers les villes, qui grandissent très vite.',
+  },
+  'batiment:immeubleOuvrier': {
+    titre: 'Les quartiers ouvriers',
+    texte: 'Pour loger les ouvriers venus des campagnes, on construit vite des rangées de logements serrés près des usines. Souvent humides et surpeuplés, ils manquent d\'eau propre, ce qui favorise les maladies.',
+  },
+  'batiment:docks': {
+    titre: 'Les docks',
+    texte: 'Les docks sont de grands bassins entourés d\'entrepôts, où les navires chargent et déchargent à l\'abri. Ceux de Londres, creusés au début du XIXe siècle, voyaient arriver des marchandises du monde entier.',
+  },
+  'batiment:ecole': {
+    titre: 'L\'école pour tous',
+    texte: 'Au XIXe siècle, de nombreux pays rendent l\'école obligatoire. En France, les lois Jules Ferry de 1881 et 1882 rendent l\'école primaire gratuite, obligatoire et laïque.',
+  },
+  'batiment:fermeMecanisee': {
+    titre: 'Les machines agricoles',
+    texte: 'Au XIXe siècle apparaissent les moissonneuses tirées par des chevaux, puis les batteuses à vapeur. Moins de paysans suffisent pour nourrir des villes de plus en plus grandes.',
+  },
+  'batiment:gare': {
+    titre: 'Les gares',
+    texte: 'Les gares deviennent de véritables palais de fer et de verre au cœur des villes. Le train permet de voyager en quelques heures là où il fallait des jours à cheval.',
+  },
+  'batiment:usine': {
+    titre: 'Les usines',
+    texte: 'Dans une usine, une seule machine à vapeur fait tourner, par des courroies, des dizaines de machines. Le travail y est long et dur : on travaillait souvent plus de 12 heures par jour, enfants compris.',
+  },
+  'batiment:parc': {
+    titre: 'Les parcs publics',
+    texte: 'Pour donner de l\'air aux habitants des villes enfumées, on crée de grands parcs publics au XIXe siècle : Central Park à New York, les Buttes-Chaumont à Paris…',
+  },
+  'invention:houille': {
+    titre: 'Le charbon',
+    texte: 'La houille, ou charbon de terre, brûle bien plus fort que le bois. Les mines descendent de plus en plus profond ; des régions entières, comme le Nord de la France ou la Ruhr en Allemagne, vivent du charbon.',
+  },
+  'invention:machineVapeur': {
+    titre: 'La machine à vapeur',
+    texte: 'Vers 1712, Thomas Newcomen construit une machine à vapeur pour pomper l\'eau des mines. James Watt l\'améliore beaucoup à partir de 1769 : elle consomme moins de charbon et peut faire tourner des machines.',
+  },
+  'invention:filature': {
+    titre: 'La filature mécanique',
+    texte: 'Le travail du coton est le premier à être mécanisé, en Angleterre, au XVIIIe siècle. Une seule machine à filer fait le travail de dizaines de fileuses à la main.',
+  },
+  'invention:cheminFer': {
+    titre: 'Le chemin de fer',
+    texte: 'En 1830, la ligne Liverpool-Manchester, en Angleterre, est l\'une des premières lignes de chemin de fer pour les voyageurs, avec des locomotives à vapeur. En quelques dizaines d\'années, les rails couvrent l\'Europe.',
+  },
+  'invention:urbanisme': {
+    titre: 'Rebâtir les villes',
+    texte: 'À Paris, sous le Second Empire, le préfet Haussmann fait percer de larges avenues, construire des égouts et des immeubles alignés. D\'autres grandes villes se transforment aussi.',
+  },
+  'invention:engrais': {
+    titre: 'Les engrais',
+    texte: 'Au XIXe siècle, on comprend mieux ce dont les plantes ont besoin pour pousser. On apporte au sol du guano (des fientes d\'oiseaux de mer) importé d\'Amérique du Sud, puis des engrais fabriqués en usine.',
+  },
+  'invention:ecoleInv': {
+    titre: 'Apprendre à lire',
+    texte: 'Au début du XIXe siècle, beaucoup d\'Européens ne savent ni lire ni écrire. Avec l\'école obligatoire, presque tous les enfants apprennent à lire, écrire et compter.',
+  },
+  'invention:vaccin': {
+    titre: 'Le premier vaccin',
+    texte: 'En 1796, le médecin anglais Edward Jenner protège un enfant de la variole grâce à la vaccine, une maladie des vaches. Le mot « vaccin » vient du latin vacca, la vache. Plus tard, Louis Pasteur met au point le vaccin contre la rage, en 1885.',
+  },
+  'invention:acier': {
+    titre: 'L\'acier',
+    texte: 'L\'acier est un fer contenant un peu de carbone, plus solide et plus souple. En 1856, le procédé Bessemer permet d\'en produire beaucoup et à bas prix : rails, ponts, navires et gratte-ciel en profiteront.',
+  },
+  'invention:telegraphe': {
+    titre: 'Le télégraphe électrique',
+    texte: 'Le télégraphe envoie des messages par un fil électrique, en code Morse. En 1844, Samuel Morse envoie un message entre Washington et Baltimore. En 1866, un câble sous l\'Atlantique relie l\'Europe à l\'Amérique.',
+  },
+  'evenement:greve': {
+    titre: 'Les grèves',
+    texte: 'Au XIXe siècle, les ouvriers s\'unissent pour réclamer de meilleurs salaires et des journées moins longues. En France, la grève n\'est plus interdite à partir de 1864 et les syndicats sont autorisés en 1884.',
+  },
+  'evenement:grisou': {
+    titre: 'Le grisou',
+    texte: 'Le grisou est un gaz qui se dégage du charbon et peut exploser au contact d\'une flamme. En 1815, Humphry Davy invente une lampe de sûreté pour les mineurs. En 1906, la catastrophe de Courrières, dans le Nord, a fait plus de 1 000 morts.',
+  },
+  'evenement:cholera': {
+    titre: 'Le choléra et l\'eau propre',
+    texte: 'Le choléra se transmet par l\'eau sale. En 1854, à Londres, le médecin John Snow montre qu\'une épidémie vient d\'une pompe à eau contaminée. Les villes construisent alors des égouts et des réseaux d\'eau potable.',
+  },
+  'evenement:brevet': {
+    titre: 'Les brevets',
+    texte: 'Un brevet protège une invention : pendant quelques années, seul l\'inventeur peut l\'exploiter. James Watt a déposé un célèbre brevet pour sa machine à vapeur en 1769.',
+  },
 };

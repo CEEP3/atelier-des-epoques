@@ -31,8 +31,9 @@ ligne.
 - **Hors ligne** : la production continue pendant l'absence (8 heures au maximum).
 
 Époques jouables : Préhistoire, Antiquité, Moyen Âge et **Renaissance** (œuvres d'art 🎨, artistes, imprimeurs,
-navigateurs, mécénat, expéditions maritimes côtières ou au grand large, Grande Coupole). À venir : Révolution
-industrielle, Ère électrique, Ère numérique, Ère spatiale.
+navigateurs, mécénat, expéditions maritimes côtières ou au grand large, Grande Coupole) et **Révolution industrielle**
+(charbon ⚫, usines à vapeur arrêtées si le charbon manque, fumées qui ralentissent les naissances, parcs, gares,
+Exposition universelle). À venir : Ère électrique, Ère numérique, Ère spatiale.
 
 ## Technique
 
@@ -56,5 +57,5 @@ node outils/simulation.mjs --verbeux            # détail jalon par jalon
 node outils/simulation.mjs --arret 50 --sortie partie.json   # sauvegarde d'une partie avancée
 ```
 
-Repères actuels (joueur robot très efficace) : Préhistoire ≈ 11 min, Antiquité ≈ 23 min, Moyen Âge ≈ 24 min, Renaissance ≈ 25 min.
+Repères actuels (joueur robot très efficace) : Préhistoire ≈ 11 min, Antiquité ≈ 23 min, Moyen Âge ≈ 24 min, Renaissance ≈ 25 min, Révolution industrielle ≈ 30 min.
 Un vrai joueur met nettement plus longtemps.

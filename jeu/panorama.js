@@ -110,6 +110,33 @@ function coupole(x, y, fini, av, nuit) {
   r(x - 4, y - 10, 8, 10, nuit ? '#ffcf7a' : '#4a3a2a');
 }
 
+// Usine en briques avec sa cheminée qui fume (si elle a du charbon).
+function usine(x, y, t, i, marche) {
+  r(x - 12, y - 12, 24, 12, '#8a4a3a');
+  for (let k = 0; k < 3; k++) { r(x - 12 + k * 8, y - 16, 8, 4, '#6a3a2a'); r(x - 12 + k * 8, y - 16, 4, 2, '#7a4434'); }
+  r(x + 6, y - 30, 4, 18, '#5a2a1a');
+  r(x - 8, y - 8, 3, 3, '#ffcf7a'); r(x - 2, y - 8, 3, 3, '#ffcf7a');
+  if (marche) for (let k = 0; k < 4; k++) {
+    const p = ((t / 900 + k / 4 + i * 0.3) % 1);
+    const g = Math.round(90 + p * 80);
+    r(x + 7 + p * 10 - 2, y - 33 - p * 22, 3 + Math.round(p * 4), 3 + Math.round(p * 3), `rgba(${g},${g},${g},${0.7 - p * 0.6})`);
+  }
+}
+
+function immeuble(x, y, nuit, i) {
+  r(x - 8, y - 26, 16, 26, '#9a7a62'); r(x - 9, y - 27, 18, 2, '#4a3a3a');
+  for (let l = 0; l < 4; l++) for (let c = 0; c < 3; c++) r(x - 6 + c * 5, y - 23 + l * 6, 2, 3, nuit && stable(i * 12 + l * 3 + c) > 0.45 ? '#ffd27a' : '#3a3a4a');
+}
+
+// Le Palais de l'Exposition : une grande halle de fer et de verre.
+function exposition(x, y, fini, av, nuit) {
+  if (!fini) return echafaudage(x - 22, y, 44, 30, av);
+  r(x - 24, y - 14, 48, 14, nuit ? '#ffe6a0' : '#a8d0e0');
+  for (let k = 0; k < 8; k++) { const w = Math.round(Math.sqrt(1 - (k / 8) ** 2) * 12); r(x - w, y - 15 - k * 2, w * 2, 2, nuit ? '#ffe6a0' : '#c0e0ec'); }
+  for (let k = 0; k < 7; k++) r(x - 24 + k * 8, y - 14, 1, 14, '#5a6470');
+  r(x - 24, y - 15, 48, 1, '#5a6470');
+}
+
 function temple(x, y) {
   r(x - 16, y - 3, 32, 3, '#d8d0b8'); r(x - 14, y - 5, 28, 2, '#e8e0c8');
   for (let i = 0; i < 5; i++) r(x - 12 + i * 6, y - 19, 3, 14, '#efe8d4');
@@ -237,6 +264,8 @@ export function dessiner(e, t) {
   if (e.chantiers.phare > 0) phare(300, SOL, fini('phare'), av('phare'), t, nuit);
   if (e.epoque >= 2) chateau(30, SOL);
   if (e.chantiers.cathedrale > 0) cathedrale(200, SOL, fini('cathedrale'), av('cathedrale'), nuit);
+  if (e.chantiers.exposition > 0) exposition(95, SOL, fini('exposition'), av('exposition'), nuit);
+  for (let i = 0; i < Math.min(4, e.batiments.usine || 0); i++) usine(285 - i * 30, SOL - 4, t, i, e.res.charbon > 0);
   if (e.chantiers.coupole > 0) coupole(245, SOL, fini('coupole'), av('coupole'), nuit);
   for (let i = 0; i < Math.min(3, e.batiments.moulin); i++) moulin(110 + i * 22, SOL - 2, t, i);
 
@@ -244,6 +273,7 @@ export function dessiner(e, t) {
   const places = [];
   for (let i = 0; i < 22; i++) places.push(28 + ((i * 53) % 270));
   let k = 0;
+  for (let i = 0; i < Math.min(6, e.batiments.immeubleOuvrier || 0); i++, k++) immeuble(places[k], SOL + 2, nuit, i);
   for (let i = 0; i < Math.min(6, e.batiments.maisonBourgeoise || 0); i++, k++) maisonBourgeoise(places[k], SOL + 3, nuit, i);
   for (let i = 0; i < Math.min(6, e.batiments.maisonPierre); i++, k++) maisonPierre(places[k], SOL + 4, nuit, i);
   for (let i = 0; i < Math.min(6, e.batiments.maison); i++, k++) maisonBrique(places[k], SOL + 6, nuit, i);
