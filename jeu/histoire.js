@@ -291,7 +291,7 @@ export const FICHES = {
   },
   'invention:caravelle': {
     titre: 'La caravelle',
-    texte: 'La caravelle est un navire léger et rapide, capable de naviguer contre le vent. C\'est sur des caravelles que les Portugais longent l\'Afrique et que Christophe Colomb traverse l\'Atlantique en 1492.',
+    texte: 'La caravelle est un navire léger et rapide, capable de naviguer contre le vent. Les Portugais longent l\'Afrique sur des caravelles, et deux des trois navires de Christophe Colomb, en 1492, en sont : la Niña et la Pinta.',
   },
   'invention:nouvellesCultures': {
     titre: 'Des plantes venues d\'Amérique',
@@ -307,7 +307,7 @@ export const FICHES = {
   },
   'invention:lunette': {
     titre: 'La lunette de Galilée',
-    texte: 'En 1609, Galilée tourne une lunette vers le ciel : il découvre les montagnes de la Lune et quatre satellites de Jupiter. Ses observations soutiennent l\'idée que la Terre tourne autour du Soleil.',
+    texte: 'En 1609 et 1610, Galilée tourne sa lunette vers le ciel : il découvre les montagnes de la Lune et quatre satellites de Jupiter. Ses observations soutiennent l\'idée que la Terre tourne autour du Soleil.',
   },
   'evenement:peintre': {
     titre: 'Les ateliers d\'artistes',
